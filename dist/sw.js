@@ -1,5 +1,5 @@
 const prefix = "kitchen-shelf-" + self.registration.scope + "-",
-  version = prefix + "1";
+  version = prefix + "4";
 self.addEventListener("install", (e) =>
   e.waitUntil(
     caches
@@ -10,6 +10,14 @@ self.addEventListener("install", (e) =>
           "index.html",
           "style.css",
           "app.js",
+          "ideas.png",
+          "cookbook.js",
+          "ideas.js",
+          "discovery.js",
+          "library.js",
+          "planner.js",
+          "guide.js",
+          "desserts.png",
           "data.js",
           "import.js",
           "icons.svg",

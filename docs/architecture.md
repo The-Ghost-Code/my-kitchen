@@ -1,4 +1,4 @@
-# Runtime and integration
+# My Kitchen runtime and integration
 
 The deployable application is the static dist directory. There is no build step, analytics, model call or server-side database. The local server is for loopback development. The manifest and service worker resolve relative to their deployed directory. The worker caches the app shell and bundled images and retires only its own scope's old caches. Increment the version in sw.js whenever assets change. Close existing clients to activate a waiting release.
 
@@ -6,7 +6,7 @@ The deployable application is the static dist directory. There is no build step,
 
 - data.js seeds six editable examples on first use, defines stores and methods and checks a small keyword dictionary. Custom terms use literal substring matching. False positives and omissions are expected.
 - import.js parses text or ChatGPT mapping nodes and validates backups. app.js displays drafts in memory and writes only explicitly saved recipes. The complete conversation file is never persisted by the app. Parsing runs on the UI thread.
-- app.js owns the DOM, events and localStorage key kitchen-shelf-v1. State includes recipes, named lists with active index, history, preferences keyed by lowercase item text, and comma-separated avoid terms. Each item has a name, done flag and optional store. Missing stores display as Unassigned. Matching ignores case and preserves quantity. A checked duplicate reopens. Different quantities remain separate. Store filters affect clearing checked items. Tabs refresh on storage events. Concurrent edits can overwrite each other.
+- app.js owns the DOM, events and localStorage key kitchen-shelf-v1. Keep the original key and service worker cache prefix across branding changes to retain data and retire outdated assets. State includes recipes, named lists with active index, history, preferences keyed by lowercase item text, and comma-separated avoid terms. Each item has a name, done flag and optional store. Missing stores display as Unassigned. Matching ignores case and preserves quantity. A checked duplicate reopens. Different quantities remain separate. Store filters affect clearing checked items. Tabs refresh on storage events. Concurrent edits can overwrite each other.
 - Export serializes the state as plain JSON. Restore validates before confirmed replacement. Back up before changing origin, browser profile or device. Clearing website data removes local records.
 
 ## HomeHub
@@ -16,3 +16,17 @@ Serve dist under a dedicated path such as /kitchen/ on a trusted HTTPS origin. L
 ## Assets
 
 meals.png is a generated six-photo sheet. The photo index selects a cell. The icons.svg subset comes from lucide-static under the accompanying license. Icons for installation are local PNGs.
+
+## Planning and cooking
+
+library.js upgrades existing backups and storage in memory before rendering. It adds stable recipe IDs and seeds two dessert examples once. Existing customized instructions are retained. The next save persists the upgrade. planner.js references recipes by ID with one unique occurrence per entry (id, recipe, day, slot). Dates are local YYYY-MM-DD. Monday starts the display week. Restore checks references and date validity. Deleting a recipe removes its occurrences after confirmation.
+
+Calendar files use stable occurrence UIDs and exclusive end dates. HomeHub can import the snapshot as all-day VEVENTs. A future shared API must reconcile edits and deletions independently. Weekly shopping uses exact case-insensitive ingredient lines with explicit batch counts. The list remains independent after adding.
+
+guide.js owns the offline cooking references and unit conversion groups. The print stylesheet isolates one escaped recipe in the browser print dialog. Family notes remain in local storage and backups, outside the printed recipe and calendar export.
+
+## Family cookbook
+
+The first intake reconciled 79 recipe files (including ZIP members) to 63 recipes. There were eight archive copies in the family and Thanksgiving bundles, a duplicate mousse, a duplicate potato soup and six overlapping Thanksgiving text/Markdown pairs. The baked pork taquitos retain a frying note. Related recipes with distinct ingredients remain separate, including cocoa and melted chocolate mousses. The private digest-to-recipe mapping stays in the ignored inbox.
+
+cookbook.js holds the reviewed entries and ideas.js the original suggestions. library.js installs missing IDs once. installedRecipes is retained in backups even after deletion. Existing recipe IDs and titles take precedence. discovery.js normalizes spelling, case and punctuation for duplicate checks, matches search words and provides the shared total-time picker. Durations are estimates, including required waits and excluding optional prep-ahead variants. Cookbooks are bundled client-side and visible to anyone with site access. Personal originals and inventory are excluded.

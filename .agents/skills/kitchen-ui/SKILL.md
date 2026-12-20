@@ -1,6 +1,6 @@
 ---
 name: kitchen-ui
-description: Design or refine Kitchen Shelf recipe cards, shopping controls, mobile navigation, and HomeHub touch layouts.
+description: Design or refine My Kitchen recipe cards, shopping controls, mobile navigation, and HomeHub touch layouts.
 ---
 
 Use the existing forest green actions, terracotta metadata, warm white surfaces, serif headings and native sans text. Reuse the icon sprite and give icon-only controls an accessible name. Keep a single primary action per form.

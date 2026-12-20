@@ -4,7 +4,27 @@ test.beforeEach(async ({ page }) => {
     throw err;
   });
   await page.goto("/");
-  await expect(page.locator("article")).toHaveCount(6);
+  await expect(page.locator("article")).toHaveCount(77);
+});
+test("My Kitchen branding and installation", async ({ page }) => {
+  await expect(page).toHaveTitle("My Kitchen");
+  const manifest = await page
+    .locator('link[rel="manifest"]')
+    .getAttribute("href");
+  const response = await page.request.get(manifest);
+  expect(await response.json()).toMatchObject({
+    name: "My Kitchen",
+    short_name: "My Kitchen",
+  });
+  for (const width of [320, 390, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    const brand = page.locator(".brand");
+    await expect(brand).toHaveText("My Kitchen");
+    await expect(brand).toBeInViewport({ ratio: 1 });
+    expect(
+      await page.evaluate(() => document.body.scrollWidth <= innerWidth),
+    ).toBe(true);
+  }
 });
 test("browse, select, persist, reuse", async ({ page: p }, info) => {
   await p.evaluate(async () => {
@@ -63,14 +83,16 @@ test("import, warnings and editing", async ({ page: p }) => {
   await p.getByText("Edit recipe").click();
   await p.locator("[name=items]").fill("1 cup rice");
   await p.getByText("Save recipe").click();
-  await expect(p.locator(".warn")).toHaveCount(0);
+  await expect(
+    p.locator("article").filter({ hasText: "Test meal" }).locator(".warn"),
+  ).toHaveCount(0);
 });
 test("offline reload", async ({ page, context }) => {
   await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
   await page.reload();
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator("article")).toHaveCount(6);
+  await expect(page.locator("article")).toHaveCount(77);
 });
 test("chat export and backup", async ({ page: p }) => {
   const data = [
@@ -86,13 +108,11 @@ test("chat export and backup", async ({ page: p }) => {
     },
   ];
   await p.getByText("Import", { exact: true }).click();
-  await p
-    .locator("#file")
-    .setInputFiles({
-      name: "conversations.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(data)),
-    });
+  await p.locator("#file").setInputFiles({
+    name: "conversations.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(data)),
+  });
   await p.getByText("Find recipes").click();
   await p.getByText("Review", { exact: true }).click();
   await p.getByText("Save recipe").click();
@@ -112,7 +132,7 @@ test("assign stores, filter, remember and shop separately", async ({
   page: p,
 }) => {
   await p.getByText("Traeger", { exact: true }).first().click();
-  await expect(p.locator("article")).toHaveCount(2);
+  await expect(p.locator("article")).toHaveCount(4);
   await p.getByText("Shopping list", { exact: true }).click();
   for (const [item, store] of [
     ["Rice", "Costco"],

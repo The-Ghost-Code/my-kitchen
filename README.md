@@ -1,4 +1,4 @@
-# Kitchen Shelf
+# My Kitchen
 
 An installable recipe box and grocery list. Start with Recipes, open a meal and choose ingredients. The list icon skips straight to ingredient selection. Settings lets you change household avoidance terms and export or restore a backup.
 
@@ -30,3 +30,19 @@ Avoidance checks are reminders. Review every ingredient, product, label, prepara
 ## Development
 
 Use Node 24. Run npm ci, npx playwright install chromium webkit, then npm test. Run npm start and open http://127.0.0.1:8031/ locally. For another host, serve dist/ under HTTPS with index.html as the directory index. See [architecture](docs/architecture.md).
+
+## Plan and cook
+
+- Plan starts on Monday in local time. Choose Add meal on any day, search your saved recipes and confirm the date and meal. Favorites appear first. Use Move to change the day or meal, including across weeks. The × removes only that occurrence.
+- Shop week collects ingredients for the displayed week. Review pantry items and quantities before adding to the active list. Identical lines are counted, not converted. If you change plans, review the existing shopping list manually.
+- Export week to calendar downloads an all-day iCalendar file. It includes titles, meal slots and dates. It is a snapshot, not live synchronization.
+- Open a recipe and use Print / PDF. Choose a printer or Save as PDF where available. On iPhone, expand the print preview, then share or save it to Files. Family notes are editable and stay off the printout.
+- Cook includes US volume, weight and temperature conversions, rice ratios, doneness checks, sous vide and simple sides. Use a food thermometer. Check the original package and verify all ingredients for your family.
+
+## Find something quick
+
+Search by any combination of title and ingredient words. Select Total time for a maximum elapsed time and fastest-first results. Use Dinner to exclude dips and sides. The planner also offers a maximum when adding a meal. Recipes without a time are excluded when a limit is set. Times are planning estimates beginning with the listed ingredients, including prepared components and thawed meat where indicated.
+
+Inbox shows the 63 family recipes in the first intake. New ideas shows six additional suggestions. Start with Ginger Lime Turkey Rice Noodles for a quick dinner. Use the linked component recipe for homemade sauce, butter or pulled pork when you need to make it from scratch. Review substitutions and ingredient labels. The original bread-flour pretzel recipe contains wheat.
+
+For future files ask Codex to refresh the Recipe Inbox. Browser imports check normalized titles and matching ingredients and steps, with review before saving. Edited versions need distinct titles. The family cookbook ships in the static app bundle. Keep the deployment private.

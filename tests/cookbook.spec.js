@@ -1,0 +1,109 @@
+const { test, expect } = require("@playwright/test");
+test.beforeEach(async ({ page }) => {
+  await page.goto("/");
+});
+test("library coverage and time search", async ({ page: p }, info) => {
+  const cards = p.locator("article");
+  await p.getByRole("button", { name: "Inbox", exact: true }).click();
+  await expect(cards).toHaveCount(63);
+  await p.getByLabel("Search", { exact: true }).fill("chicken potato soup");
+  await expect(cards).toHaveCount(1);
+  await p.getByLabel("Maximum total time").selectOption("45");
+  await expect(cards).toHaveCount(0);
+  await p.getByLabel("Maximum total time").selectOption("60");
+  await expect(cards).toHaveCount(1);
+  await p.getByLabel("Search", { exact: true }).fill("");
+  await p.getByRole("button", { name: "New ideas" }).click();
+  await expect(cards).toHaveCount(6);
+  await p.getByLabel("Maximum total time").selectOption("20");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText("Strawberry");
+  await p.screenshot({ path: "qa-ideas-" + info.project.name + ".png" });
+  await p.getByRole("button", { name: "Dinner", exact: true }).click();
+  await expect(cards).toHaveCount(1);
+  await expect(cards).toContainText("Turkey");
+  await p.getByText("Plan", { exact: true }).click();
+  await p.getByText("Add meal").first().click();
+  await p.locator("#findMeal").fill("turkey lime");
+  await p.getByLabel("Maximum total time").selectOption("15");
+  await expect(p.locator("#choices")).toHaveText("No recipes found.");
+  await p.getByLabel("Maximum total time").selectOption("20");
+  await expect(p.locator("#choices button")).toHaveCount(1);
+});
+test("recipe edits, deletes and duplicate guard survive reload", async ({
+  page: p,
+}) => {
+  await p.getByText("Buttery Soft Pretzel Bites", { exact: true }).click();
+  await expect(p.locator("#pick input").first()).not.toBeChecked();
+  await p.getByText("Edit recipe").click();
+  await p.locator("[name=title]").fill("Creamy cheddar-rice!");
+  await p.getByText("Save recipe").click();
+  await expect(p.locator("#toast")).toContainText("Already saved");
+  await p.locator("[name=title]").fill("Original pretzels");
+  await p.getByText("Save recipe").click();
+  await p.reload();
+  await expect(p.locator("article")).toHaveCount(77);
+  await p.getByText("Original pretzels").click();
+  p.once("dialog", (d) => d.accept());
+  await p.getByText("Delete", { exact: true }).click();
+  await p.reload();
+  await expect(p.locator("article")).toHaveCount(76);
+});
+test("catalog has shopping lists, durations, yields and distinct entries", async ({
+  page: p,
+}) => {
+  const failures = await p.evaluate(async () => {
+    const { cookbook } = await import("/cookbook.js"),
+      { ideas } = await import("/ideas.js"),
+      { duplicate } = await import("/discovery.js");
+    const all = [...cookbook, ...ideas];
+    return all
+      .filter(
+        (r, i) =>
+          !r.method ||
+          !r.meal ||
+          !r.time ||
+          !r.serves ||
+          !r.steps.trim() ||
+          r.items.length < 2 ||
+          r.items.some((x) => !x.trim()) ||
+          duplicate(r, all.slice(0, i)),
+      )
+      .map((r) => r.title);
+  });
+  expect(failures).toEqual([]);
+});
+test("imports skip exact repeats and unknown times stay out of quick meals", async ({
+  page: p,
+}) => {
+  const text =
+    "House soup\nIngredients\n1 cup water\nDirections\nSimmer until hot.";
+  await p.getByText("Import", { exact: true }).click();
+  await p.locator("#paste").fill(text + "\n---\n" + text);
+  await p.getByText("Find recipes").click();
+  await expect(p.locator("dialog .row")).toHaveCount(1);
+  await p.getByText("Review", { exact: true }).click();
+  await p.getByText("Save recipe").click();
+  await expect(p.getByText("House soup", { exact: true })).toBeVisible();
+  await p.getByText("Import", { exact: true }).click();
+  await p.locator("#paste").fill(text);
+  await p.getByText("Find recipes").click();
+  await expect(p.locator("#feedback")).toContainText("Already saved");
+  await p.getByLabel("Close", { exact: true }).click();
+  await p.getByLabel("Maximum total time").selectOption("120");
+  await expect(p.getByText("House soup", { exact: true })).toHaveCount(0);
+});
+test("ingredient shopping and linked sauce recipe", async ({
+  page: p,
+}, info) => {
+  await p.getByRole("button", { name: "Inbox", exact: true }).click();
+  await p.screenshot({ path: "qa-inbox-" + info.project.name + ".png" });
+  await p.getByText("Homemade Worcestershire Burgers", { exact: true }).click();
+  await p.getByText("Open Homemade Worcestershire Style Sauce").click();
+  await expect(p.locator("#pick")).toContainText("Apple cider vinegar");
+  await p.getByText("Add selected to Groceries").click();
+  await p.getByText("Shopping list", { exact: true }).click();
+  await expect(p.locator(".grocery").first()).toContainText(
+    "Apple cider vinegar",
+  );
+});

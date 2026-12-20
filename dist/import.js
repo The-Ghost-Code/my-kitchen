@@ -4,6 +4,9 @@ const clean = (s) =>
     .replace(/^\s*(?:[-•–]|\d+[.)]\s)\s*/, "")
     .trim();
 export function parse(text) {
+  // Split before stripping bullet markers so a divider cannot become a step.
+  const blocks = text.split(/^[ \t]*-{3,}[ \t]*\r?$/m);
+  if (blocks.length > 1) return blocks.flatMap(parse);
   const lines = text.split(/\r?\n/).map(clean).filter(Boolean);
   const found = [];
   let start = 0;
@@ -74,6 +77,7 @@ export function extract(raw) {
   }
   return result;
 }
+import { validPlan } from "./planner.js";
 export function valid(d) {
   const string = (x) => typeof x === "string",
     strings = (x) => Array.isArray(x) && x.every(string);
@@ -84,6 +88,7 @@ export function valid(d) {
         Object.values(d.preferences).every(string))) &&
     string(d.avoid) &&
     strings(d.history) &&
+    (d.installedRecipes === undefined || strings(d.installedRecipes)) &&
     Array.isArray(d.lists) &&
     Number.isInteger(d.active) &&
     d.lists[d.active] &&
@@ -94,15 +99,17 @@ export function valid(d) {
         l.items.every((i) => string(i.name) && typeof i.done === "boolean"),
     ) &&
     Array.isArray(d.recipes) &&
+    validPlan(d) &&
     d.recipes.every(
       (r) =>
         string(r.title) &&
         strings(r.items) &&
         string(r.steps) &&
+        (r.familyNotes === undefined || string(r.familyNotes)) &&
         string(r.meal) &&
         [r.serves, r.time].every((x) => string(x) || Number.isFinite(x)) &&
         (r.photo == null ||
-          (Number.isInteger(r.photo) && r.photo >= 0 && r.photo < 6)),
+          (Number.isInteger(r.photo) && r.photo >= 0 && r.photo < 14)),
     )
   );
 }

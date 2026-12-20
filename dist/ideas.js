@@ -1,0 +1,85 @@
+// Original suggestions. Times include prep and resting. All yield four portions.
+export const ideas = [
+  [
+    "Chicken & Zucchini Mini Patties",
+    "Dinner",
+    30,
+    "1 lb ground chicken|1 small zucchini|¼ cup white rice flour|½ tsp garlic powder|½ tsp salt|1 tbsp olive oil|½ cup plain Greek yogurt (optional)|1 lemon|1 cucumber",
+    [
+      "Before handling poultry, cut cucumber into thin strips. Mix yogurt, 1 tsp lemon juice and a little grated zest for dipping. Refrigerate.",
+      "Grate zucchini and squeeze it dry in a clean towel. Mix ½ cup shreds with chicken, flour, garlic powder and salt. Shape 12 small patties about ½ inch thick. Wash hands and clean the work surface.",
+      "Heat half the oil in a wide skillet over medium heat. Cook six patties for 3–4 minutes per side. Verify 165°F in each center. Repeat with remaining oil and patties.",
+      "Cut into small pieces for the boys. Serve cucumber and dip alongside. Skip the yogurt and finish with lemon if preferred.",
+    ],
+  ],
+  [
+    "Orange Maple Pork & Carrot Bowls",
+    "Dinner",
+    35,
+    "1 cup long-grain white rice|1 lb pork tenderloin|2 carrots|1 large orange|1 tbsp pure maple syrup|1 tbsp olive oil|½ tsp salt|¼ tsp ground ginger",
+    [
+      "Bring rice and 2 cups water to a boil. Cover, simmer on low 15–18 minutes until tender, then rest covered 5 minutes.",
+      "Meanwhile slice carrots into thin half-moons. Mix ⅓ cup freshly squeezed orange juice with syrup and ginger. Cut pork across the grain into ¾-inch medallions. Pat dry and salt.",
+      "Heat oil over medium-high. Sear pork 3–4 minutes per side until the center reaches 145°F. Transfer to a clean plate and rest at least 3 minutes.",
+      "Add carrots and 3 tbsp water to the skillet. Cover for 4 minutes until tender. Uncover, add orange mixture and simmer 2–3 minutes until glossy. Slice pork thinly and serve over rice with glaze on the side.",
+    ],
+  ],
+  [
+    "Tomato Beef & Chickpea Pasta Soup",
+    "Dinner",
+    30,
+    "1 lb lean ground beef|6 oz chickpea elbows|1 can (15 oz) crushed tomatoes|4 cups unsalted beef broth|1 medium carrot|1 clove garlic|½ tsp dried basil|¼ tsp salt",
+    [
+      "Start a separate pot of water for the pasta. Grate carrot and mince garlic.",
+      "Brown beef in a soup pot over medium-high heat for 6–8 minutes, crumbling finely. Verify 160°F. Drain excess fat. Stir in carrot and garlic for 2 minutes.",
+      "Add tomatoes, broth, salt and basil. Bring to a boil and simmer 10 minutes. Meanwhile cook pasta per package until just tender and drain.",
+      "Ladle soup over elbows. Cool portions for the boys. Keep extra noodles separate so they do not soak up the broth.",
+    ],
+  ],
+  [
+    "Ginger Lime Turkey Rice Noodles",
+    "Dinner",
+    20,
+    "8 oz thin rice vermicelli|1 lb ground turkey|2 carrots|1 lime|1 tsp grated fresh ginger|1 tbsp olive oil|½ tsp salt|1 tsp pure maple syrup",
+    [
+      "Prepare thin vermicelli per package while the turkey cooks. Drain and snip shorter for kids. Peel carrots into narrow ribbons.",
+      "Heat oil in a wide skillet over medium-high. Crumble in turkey, season with salt and cook 6–8 minutes or until 165°F throughout.",
+      "Stir in carrots and ginger. Add 3 tbsp water, cover and steam 2–3 minutes until the ribbons soften.",
+      "Toss with noodles for 1 minute. Mix 1 tbsp lime juice with syrup and 1 tbsp warm water. Offer it separately or toss through off heat.",
+    ],
+  ],
+  [
+    "Sweet Potato Oat Cakes & Cinnamon Apples",
+    "Breakfast",
+    30,
+    "1 medium sweet potato (about 8 oz)|1 cup certified gluten-free quick oats|2 large eggs|1 apple|½ tsp cinnamon|1 tbsp olive oil|1 pinch salt",
+    [
+      "Scrub and pierce the potato. Microwave on a plate 5–8 minutes, turning halfway, until fork-tender. Split carefully and let steam escape.",
+      "Meanwhile dice peeled apple finely. Simmer covered with 3 tbsp water and half the cinnamon for 5–7 minutes until very soft.",
+      "Mash ¾ cup warm potato with oats, salt and remaining cinnamon. Cool until lukewarm, stir in beaten eggs and rest 3 minutes.",
+      "Heat oil in a wide skillet over medium-low. Flatten into eight small cakes. Cook 3–4 minutes per side until set and 160°F inside. Serve with apples.",
+    ],
+  ],
+  [
+    "Warm Strawberry Oat Crunch Cups",
+    "Dessert",
+    15,
+    "2 cups frozen sliced strawberries|1 cup plain Greek yogurt|½ cup certified gluten-free rolled oats|1 tsp olive oil|¼ tsp cinnamon|2 tsp pure maple syrup (optional)",
+    [
+      "Simmer berries and 2 tbsp water in a small saucepan for 6–8 minutes, stirring and crushing large pieces. Follow any longer cooking instructions on the bag.",
+      "While berries cook, heat oil in a skillet on medium-low. Stir in oats and cinnamon for 3–5 minutes until fragrant and lightly golden. Cool on a plate.",
+      "Cool fruit until just warm. Divide yogurt between four cups. Spoon on fruit and oats. Taste before drizzling with syrup. For softer bites stir the oats into the warm fruit first.",
+    ],
+  ],
+].map(([title, meal, time, items, steps], i) => ({
+  id: "idea-" + i,
+  title,
+  meal,
+  time,
+  items: items.split("|"),
+  steps: steps.join("\n"),
+  method: "Stovetop",
+  serves: 4,
+  source: "New ideas",
+  photo: 8 + i,
+}));

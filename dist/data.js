@@ -7,8 +7,25 @@ export const stores = [
   "Trader Joe's",
   "Unassigned",
 ];
-export const methods = ["Stovetop", "Traeger", "No cook", "Oven", "Other"];
-export const meals = ["Dinner", "Lunch", "Breakfast", "Snack", "Other"];
+export const methods = [
+  "Stovetop",
+  "Traeger",
+  "No cook",
+  "Oven",
+  "Sous vide",
+  "Microwave",
+  "Other",
+];
+export const meals = [
+  "Dinner",
+  "Lunch",
+  "Breakfast",
+  "Snack",
+  "Dessert",
+  "Side",
+  "Sauce",
+  "Other",
+];
 export const recipes = [
   [
     "Lemon Herb Chicken & Rice",

@@ -1,6 +1,6 @@
 ---
 name: kitchen-qa
-description: Verify Kitchen Shelf releases, recipe import changes, allergy reminders, store filtering, offline behavior and data compatibility.
+description: Verify My Kitchen releases, recipe import changes, allergy reminders, store filtering, offline behavior and data compatibility.
 ---
 
 Run npm test against isolated browser profiles. Use synthetic recipes and chat exports only. Review the phone and desktop screenshots for clipped labels, missing photos and navigation overlap.

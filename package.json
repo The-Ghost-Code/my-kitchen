@@ -1,5 +1,5 @@
 {
-  "name": "kitchen-shelf",
+  "name": "my-kitchen",
   "private": true,
   "scripts": {
     "start": "node server.js",

@@ -1,4 +1,4 @@
-# Kitchen Shelf
+# My Kitchen
 
 Maintain this file with each change to architecture, household workflows, or QA. Keep README.md and docs/architecture.md consistent.
 
@@ -8,3 +8,9 @@ Maintain this file with each change to architecture, household workflows, or QA.
 - Household starting preferences include corn, soy, nuts and wheat avoidance, limited dairy, homemade sauces, white rice, chickpea pasta and rice noodles. The list is incomplete. Never label meals safe. Preserve original ingredient details and require review before importing. Support Traeger and stovetop cooking.
 - Never commit exports, backups, credentials or personal chats. Keep the importer local. Treat every imported string as untrusted. Maintain old backups and bump the scoped cache version on release.
 - Preserve relative URLs for future HomeHub subpath hosting. The sibling fitness project has independent storage. Do not change sibling repositories as part of routine work.
+- Keep recipe IDs stable across edits and plan entries anchored to local dates. Test moves, deleted recipes, restore, calendar exports and grouped weekly groceries. Keep family notes out of print and calendar files.
+- Verify food safety against primary sources, distinguish weight from volume and check the actual print rendering after recipe layout changes.
+
+## Recipe Inbox
+
+Use .agents/skills/kitchen-inbox/SKILL.md whenever recipes arrive. Compare archives and text with the installed collection. Keep the private inventory in Recipe Inbox/.intake.json and include new family meal ideas for genuinely new batches. Keep stable recipe IDs and track corrections without overwriting device edits. Never commit the raw inbox. Reviewed recipe content in dist is part of the app and will be visible to anyone who can access a deployment.

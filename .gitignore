@@ -7,3 +7,5 @@ kitchen-backup*.json
 *.log
 qa-*.png
 .openai/
+qa-*.pdf
+/Recipe Inbox/

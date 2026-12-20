@@ -1,15 +1,30 @@
 import { fresh, flags, meals, methods, stores } from "./data.js";
 import { extract, valid } from "./import.js";
+import { planner, uid } from "./planner.js";
+import { guide, bindGuide } from "./guide.js";
+import { duplicate, matches, timePicker, duration } from "./discovery.js";
+import { prepare } from "./library.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   dialog = $("dialog");
 const key = "kitchen-shelf-v1";
-let db = JSON.parse(localStorage.getItem(key) || "null") || fresh();
+let db = prepare(JSON.parse(localStorage.getItem(key) || "null") || fresh());
 let storeFilter = "All stores";
 const storeOf = (x) => (stores.includes(x.store) ? x.store : "Unassigned");
-const preferred = (name) => db.preferences?.[name.toLowerCase()];
+const storeKey = (name) => name.replace(/^\d+ × /, "").toLowerCase();
+const preferred = (name) =>
+  db.preferences?.[storeKey(name)] ?? db.preferences?.[name.toLowerCase()];
 const storeSelect = (index, name, store) =>
   `<select class="store" aria-label="Store for ${esc(name)}" data-store="${index}">${stores.map((s) => `<option ${s === store ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`;
+const filters = [
+  "All recipes",
+  "Favorites",
+  "Inbox",
+  "New ideas",
+  ...meals,
+  ...methods.filter((m) => m !== "Other"),
+];
+let limit = 0;
 let tab = 0,
   filter = "All recipes",
   query = "",
@@ -31,7 +46,11 @@ const small = (action, symbol, label, cls = "") =>
 const photo = (r) =>
   r.photo == null
     ? `<div class="photo blank">${icon("chef-hat")}</div>`
-    : `<div class="photo"><img alt="" src="meals.png" style="left:-${(r.photo % 3) * 100}%;top:50%;transform:translateY(-${r.photo < 3 ? 25 : 75}%)"></div>`;
+    : r.photo >= 8
+      ? `<div class="photo"><img alt="" src="ideas.png" style="left:-${((r.photo - 8) % 3) * 100}%;top:50%;transform:translateY(-${r.photo < 11 ? 25 : 75}%)"></div>`
+      : r.photo >= 6
+        ? `<div class="photo"><img alt="" src="desserts.png" style="width:200%;left:-${(r.photo - 6) * 100}%;top:50%;transform:translateY(-50%)"></div>`
+        : `<div class="photo"><img alt="" src="meals.png" style="left:-${(r.photo % 3) * 100}%;top:50%;transform:translateY(-${r.photo < 3 ? 25 : 75}%)"></div>`;
 const warning = (x) => {
   let hits = flags(x, db.avoid);
   return hits.length
@@ -74,20 +93,59 @@ function modal(title, body) {
   dialog.scrollTop = 0;
 }
 const meta = (r) =>
-  `<div class="meta">${r.time ? icon("clock") + esc(r.time) + " min" : ""}${r.serves ? icon("users") + "Serves " + esc(r.serves) : ""}</div>`;
+  `<div class="meta">${r.time ? icon("clock") + duration(r.time) : ""}${r.serves ? icon("users") + (/^[0-9–-]+$/.test(r.serves) ? "Serves " : "Makes ") + esc(r.serves) : ""}</div>`;
 const empty = (text) => `<p class="empty">${text}</p>`;
+function go(index) {
+  storeFilter = "All stores";
+  tab = index;
+  limit = 0;
+  query = "";
+  filter = "All recipes";
+  render();
+  window.scrollTo(0, 0);
+}
+function plan() {
+  return planner({
+    db,
+    btn,
+    small,
+    photo,
+    esc,
+    modal,
+    dialog,
+    save,
+    render,
+    toast,
+    warning,
+    note,
+    add,
+    list,
+    go,
+  });
+}
 function render() {
   $("header").innerHTML =
-    `<div class="bar"><div class="brand">${icon("chef-hat")}Kitchen Shelf</div><nav>${["Recipes", "Shopping list", "Item history"].map((t, i) => btn("tab:" + i, ["book-open", "shopping-basket", "history"][i], t, i === tab ? "active" : "")).join("")}</nav>${small("settings", "settings", "Settings")}</div>`;
-  main.innerHTML = `<div class="between top"><h1>${["My recipes", "Shopping list", "Item history"][tab]}</h1><div class="actions">${tab === 0 ? btn("import", "upload", "Import") + btn("new", "plus", "Add recipe", "primary") : tab === 1 ? btn("list", "folder-plus", "New list", "primary") : ""}</div></div>
+    `<div class="bar"><div class="brand">${icon("chef-hat")}My Kitchen</div><nav>${[0, 3, 1, 2, 4].map((i) => btn("tab:" + i, ["book-open", "shopping-basket", "history", "calendar-days", "chef-hat"][i], ["Recipes", "Shopping list", "Item history", "Plan", "Cook"][i], i === tab ? "active" : "")).join("")}</nav>${small("settings", "settings", "Settings")}</div>`;
+  main.innerHTML = `<div class="between top"><h1>${["My recipes", "Shopping list", "Item history", "Meal plan", "Cooking guide"][tab]}</h1><div class="actions">${tab === 0 ? btn("import", "upload", "Import") + btn("new", "plus", "Add recipe", "primary") : tab === 1 ? btn("list", "folder-plus", "New list", "primary") : tab === 3 ? btn("shopweek", "shopping-basket", "Shop week", "primary") : ""}</div></div>
  ${
-   tab === 1
-     ? shopping()
-     : `<label class="search">${icon("search")}<input type="search" value="${esc(query)}" placeholder="${tab ? "Find a past item or recipe ingredient" : "Search recipes or ingredients"}" aria-label="Search"></label>
- ${tab ? "<p>Tap + to add past items or recipe ingredients to <b>" + esc(list().name) + "</b>.</p>" : '<div class="filters"></div>'}<section></section>`
+   tab === 3
+     ? plan().view()
+     : tab === 4
+       ? guide()
+       : tab === 1
+         ? shopping()
+         : `<div class="find"><label class="search">${icon("search")}<input type="search" value="${esc(query)}" placeholder="${tab ? "Find a past item or recipe ingredient" : "Search recipes or ingredients"}" aria-label="Search"></label>${tab ? "" : timePicker(limit)}</div>
+ ${tab ? "<p>Tap + to add past items or recipe ingredients to <b>" + esc(list().name) + "</b>.</p>" : '<div class="filters"></div><div class="count" role="status"></div>'}<section></section>`
  }`;
+  if (tab === 3) return;
+  if (tab === 4) return bindGuide();
   if (tab !== 1) {
     results();
+    if (tab === 0)
+      $(".time-limit select").onchange = (e) => {
+        limit = Number(e.target.value);
+        results();
+      };
     $("input[type=search]").oninput = (e) => {
       query = e.target.value;
       results();
@@ -116,12 +174,7 @@ function results() {
         .join("") || empty("No matching items.");
     return;
   }
-  $(".filters").innerHTML = [
-    "All recipes",
-    "Favorites",
-    ...methods.slice(0, 2),
-    ...meals,
-  ]
+  $(".filters").innerHTML = filters
     .map((f, i) =>
       btn(
         "filter:" + i,
@@ -133,14 +186,17 @@ function results() {
     .join("");
   $("section").innerHTML = `<div class="grid">${
     db.recipes
-      .map((r, i) =>
-        match([r.title, r.method, ...r.items].join(" ")) &&
+      .map((r, i) => ({ r, i }))
+      .sort((a, b) => (limit ? a.r.time - b.r.time : 0))
+      .map(({ r, i }) =>
+        matches(r, query, limit) &&
         (filter === "All recipes" ||
+          filter === r.source ||
           filter === r.method ||
           filter === r.meal ||
           (filter === "Favorites" && r.fav))
-          ? `<article>
- <button class="card" data-do="open:${i}">${photo(r)}<div class="info"><span class="tag">${esc(r.meal)}${r.method ? " · " + esc(r.method) : ""}</span><h3>${esc(r.title)}</h3>${meta(r)}${warning(r.items.join(" "))}</div></button>
+          ? `<article class="${r.photo == null ? "paper" : ""}">
+ <button class="card" data-do="open:${i}">${r.photo == null ? "" : photo(r)}<div class="info"><span class="tag">${esc(r.meal)}${r.method ? " · " + esc(r.method) : ""}</span><h3>${esc(r.title)}</h3>${warning(r.items.join(" "))}${meta(r)}</div></button>
  ${small("fav:" + i, "heart", r.fav ? "Remove from favorites" : "Add to favorites", r.fav ? "loved" : "")}
  ${small("pick:" + i, "list-plus", "Shop for " + r.title, "shop")}</article>`
           : "",
@@ -148,6 +204,13 @@ function results() {
       .join("") ||
     empty("No recipes here yet. Try a different filter or add a recipe.")
   }</div>`;
+  const total = main.querySelectorAll("article").length;
+  $(".count").textContent =
+    total +
+    " recipe" +
+    (total === 1 ? "" : "s") +
+    (limit ? " · Fastest first" : "") +
+    " · Estimated total time";
 }
 const row = (text, end, start = "") =>
   `<div class="row">${start}<span>${esc(text)}${warning(text)}</span>${end}</div>`;
@@ -193,7 +256,7 @@ function rememberStore(item) {
   if (item)
     db.preferences = {
       ...db.preferences,
-      [item.name.toLowerCase()]: storeOf(item),
+      [storeKey(item.name)]: storeOf(item),
     };
 }
 function add(names) {
@@ -226,15 +289,48 @@ function add(names) {
   if (save())
     toast(count ? `Added ${count} to ${list().name}` : "Already on your list");
 }
+function directions(r) {
+  return r.steps
+    ? `<h3>Directions</h3>${warning(r.steps)}<ol class="directions">${r.steps
+        .split(/\n+/)
+        .filter((x) => x.trim())
+        .map((x) => `<li>${esc(x)}</li>`)
+        .join("")}</ol>`
+    : "";
+}
+function reviewNotice(r) {
+  const text =
+    r.source === "New ideas"
+      ? "New recipe idea · not kitchen-tested."
+      : r.review;
+  return text ? `<p class="note review-note">${esc(text)}</p>` : "";
+}
+function componentLink(r) {
+  const i = db.recipes.findIndex((x) => x.id === r.component);
+  return i < 0
+    ? ""
+    : btn("open:" + i, "book-open", "Open " + db.recipes[i].title, "wide");
+}
+function printRecipe(r) {
+  const sheet = $("#print");
+  sheet.innerHTML = `<div class="tag">My Kitchen · ${esc(r.meal)} · ${esc(r.method)}</div><h1>${esc(r.title)}</h1>${meta(r)}${note()}${reviewNotice(r)}<h3>Ingredients</h3><ul>${r.items.map((x) => `<li>${esc(x)}${warning(x)}</li>`).join("")}</ul>${directions(r)}`;
+  document.title = r.title + " - My Kitchen";
+  window.print();
+}
+window.addEventListener("afterprint", () => {
+  document.title = "My Kitchen";
+  $("#print").replaceChildren();
+});
 function detail(i, pick) {
   const r = db.recipes[i];
   modal(
     r.title,
-    `${pick ? "" : photo(r) + meta(r)}${note()}
+    `${pick ? "" : (r.photo == null ? "" : photo(r)) + meta(r)}<div class="actions tools">${btn("schedule:" + i, "calendar-days", "Plan meal")}${btn("print:" + i, "printer", "Print / PDF")}</div>${note()}${reviewNotice(r)}${componentLink(r)}
  <h3>Ingredients</h3><form id="pick">
- ${r.items.map((x, j) => `<label class="row"><input type="checkbox" name="ingredient" value="${j}" ${warning(x) ? "" : "checked"}><span>${esc(x)}${warning(x)}</span></label>`).join("")}
+ ${r.items.map((x, j) => `<label class="row"><input type="checkbox" name="ingredient" value="${j}" ${warning(x) || /optional/i.test(x) ? "" : "checked"}><span>${esc(x)}${warning(x)}</span></label>`).join("")}
  <button class="primary wide">${icon("list-plus")}Add selected to ${esc(list().name)}</button></form>
- ${r.steps ? `<h3>Directions</h3>${warning(r.steps)}<p class="steps">${esc(r.steps)}</p>` : ""}
+ ${directions(r)}
+ ${r.familyNotes ? `<h3>Family notes</h3><p class="steps">${esc(r.familyNotes)}</p>` : ""}
  <div class="actions">${btn("edit:" + i, "pencil", "Edit recipe")}${btn("delete:" + i, "trash-2", "Delete")}</div>`,
   );
   $("#pick").onsubmit = (e) => {
@@ -254,10 +350,11 @@ function editor(r = {}, i = -1, importing = false) {
  <label>Recipe name<input required name="title" value="${esc(r.title)}"></label>
  <label>Cooking method<select name="method">${methods.map((m) => `<option ${(r.method || "Other") === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
  <div class="fields"><label>Meal<select name="meal">${meals.map((m) => `<option ${r.meal === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
- <label>Minutes<input type="number" min="1" name="time" value="${esc(r.time)}"></label>
- <label>Servings<input type="number" min="1" name="serves" value="${esc(r.serves)}"></label></div>
+ <label>Total min<input type="number" min="1" name="time" value="${esc(r.time)}"></label>
+ <label>Yield<input name="serves" value="${esc(r.serves)}"></label></div>
  <label>Ingredients · one per line<textarea required name="items" rows="5">${esc(r.items?.join("\n"))}</textarea></label>
- <label>Directions<textarea name="steps" rows="4">${esc(r.steps)}</textarea></label>
+ <label>Directions<textarea required name="steps" rows="4">${esc(r.steps)}</textarea></label>
+ <label>Family notes<textarea name="familyNotes" rows="2" placeholder="What did everyone like? What would you change next time?">${esc(r.familyNotes)}</textarea></label>
  <div id="alert"></div>${note()}<button class="primary wide">Save recipe</button>${importing ? btn("queue", "", "Back to import", "wide") : ""}</form>`,
   );
   const form = $("#edit");
@@ -273,9 +370,20 @@ function editor(r = {}, i = -1, importing = false) {
       .split("\n")
       .map((x) => x.trim())
       .filter(Boolean);
-    if (!data.title.trim() || !data.items.length)
-      return toast("Enter a name and ingredients");
-    if (i < 0) db.recipes.unshift(data);
+    if (!data.title.trim() || !data.items.length || !data.steps.trim())
+      return toast("Enter a name, ingredients and directions");
+    const existing = duplicate(
+      data,
+      db.recipes.filter((_, j) => j !== i),
+    );
+    if (existing)
+      return toast(
+        "Already saved as " +
+          existing.title +
+          ". Edit that recipe or give this variation a distinct name.",
+      );
+    limit = 0;
+    if (i < 0) db.recipes.unshift({ ...data, id: uid() });
     else Object.assign(r, data);
     tab = 0;
     filter = "All recipes";
@@ -302,7 +410,7 @@ function importBox() {
 function review() {
   modal(
     "Review imports",
-    `<p>${queue.length} found. Check the name, ingredients and steps before saving each recipe.</p>${queue.map((r, i) => row(r.title || "Untitled recipe", btn("review:" + i, "pencil", "Review"))).join("")}`,
+    `<p>${queue.length} found. Check the name, ingredients and steps before saving each recipe.</p>${queue.map((r, i) => row((r.title || "Untitled recipe") + (duplicate(r, db.recipes) ? " · Possible duplicate" : ""), btn("review:" + i, "pencil", "Review"))).join("")}`,
   );
 }
 function settings() {
@@ -311,7 +419,7 @@ function settings() {
     `<label>Ingredients to avoid, separated by commas<textarea id="avoid">${esc(db.avoid)}</textarea></label>
  ${note()}${btn("prefs", "check", "Save preferences", "primary")}
  <h3>Data on this device</h3><p>Nothing syncs across devices. Export a backup before clearing browser data or changing devices.</p>
- ${btn("backup", "download", "Export backup")}<label>Restore a Kitchen Shelf backup<input type="file" accept=".json" id="restore"></label>`,
+ ${btn("backup", "download", "Export backup")}<label>Restore a backup<input type="file" accept=".json" id="restore"></label>`,
   );
 }
 document.onchange = async (e) => {
@@ -338,9 +446,10 @@ document.onchange = async (e) => {
       if (!valid(next)) throw Error();
       if (
         confirm(
-          "Replace all current recipes, lists, history and preferences with this backup?",
+          "Replace the meal plan, recipes, lists, history and preferences with this backup?",
         )
       ) {
+        prepare(next);
         localStorage.setItem(key, JSON.stringify(next));
         db = next;
         dialog.close();
@@ -355,11 +464,23 @@ document.onchange = async (e) => {
 document.onclick = async (e) => {
   const b = e.target.closest("[data-do]");
   if (!b) return;
-  const [a, index] = b.dataset.do.split(":"),
+  const [a, index, day] = b.dataset.do.split(":"),
     i = Number(index),
     r = db.recipes[i],
     items = list().items;
   switch (a) {
+    case "print":
+      printRecipe(r);
+      break;
+    case "week":
+    case "schedule":
+    case "move":
+    case "choose":
+    case "unschedule":
+    case "shopweek":
+    case "calendar":
+      plan().handle(a, i, day);
+      break;
     case "close":
       dialog.close();
       break;
@@ -369,17 +490,10 @@ document.onclick = async (e) => {
       $(".selected").scrollIntoView({ block: "nearest", inline: "nearest" });
       break;
     case "tab":
-      storeFilter = "All stores";
-      tab = i;
-      query = "";
-      filter = "All recipes";
-      render();
-      window.scrollTo(0, 0);
+      go(i);
       break;
     case "filter":
-      filter = ["All recipes", "Favorites", ...methods.slice(0, 2), ...meals][
-        i
-      ];
+      filter = filters[i];
       results();
       $(".selected").scrollIntoView({ block: "nearest", inline: "nearest" });
       break;
@@ -390,7 +504,14 @@ document.onclick = async (e) => {
       editor(r, i);
       break;
     case "delete":
-      if (confirm("Delete this recipe?")) {
+      if (
+        confirm(
+          db.plan.some((p) => p.recipe === r.id)
+            ? "Delete this recipe and remove it from every planned day?"
+            : "Delete this recipe?",
+        )
+      ) {
+        db.plan = db.plan.filter((p) => p.recipe !== r.id);
         db.recipes.splice(i, 1);
         dialog.close();
         save();
@@ -482,7 +603,23 @@ document.onclick = async (e) => {
         status = $("#feedback");
       try {
         status.textContent = "Looking for recipes…";
-        queue = extract(file ? await file.text() : $("#paste").value);
+        const candidates = extract(
+          file ? await file.text() : $("#paste").value,
+        );
+        queue = [];
+        for (const candidate of candidates) {
+          const found = duplicate(candidate, [...db.recipes, ...queue]);
+          if (
+            !found ||
+            found.steps !== candidate.steps ||
+            JSON.stringify(found.items) !== JSON.stringify(candidate.items)
+          )
+            queue.push(candidate);
+        }
+        if (candidates.length && !queue.length) {
+          status.textContent = "Already saved. No new recipes found.";
+          return;
+        }
         if (!status.isConnected) return;
         if (queue.length) review();
         else
@@ -505,11 +642,12 @@ document.onclick = async (e) => {
 dialog.onclose = () => {
   document.body.append($("#toast"));
   dialog.innerHTML = "";
+  $("#print").replaceChildren();
   queue = [];
 };
 window.addEventListener("storage", (e) => {
   if (e.key === key && e.newValue) {
-    db = JSON.parse(e.newValue);
+    db = prepare(JSON.parse(e.newValue));
     dialog.close();
     render();
     toast("Updated in another tab");
