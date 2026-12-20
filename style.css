@@ -600,3 +600,357 @@ dialog .actions {
     max-width: 180px;
   }
 }
+nav {
+  margin: 0;
+  gap: 3px;
+}
+nav button {
+  padding: 0 12px;
+}
+.week-controls,
+.dayhead,
+.scheduled,
+.preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.week-controls {
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+.week-controls b {
+  flex: 1;
+  text-align: center;
+}
+.day {
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 20px;
+  margin: 12px 0;
+}
+.day.today {
+  border-color: var(--green);
+  box-shadow: inset 4px 0 var(--green);
+}
+.dayhead {
+  justify-content: space-between;
+}
+.dayhead button {
+  background: var(--soft);
+  border: none;
+}
+.preview {
+  padding: 12px 0;
+  width: 100%;
+  text-align: left;
+  justify-content: flex-start;
+  border: 0;
+  border-radius: 0;
+  font-size: 1rem;
+  flex: 1;
+  min-width: 0;
+}
+.preview span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.preview .photo {
+  width: 70px;
+  flex: none;
+  aspect-ratio: 1.25;
+  border-radius: 10px;
+  margin: 0;
+}
+.preview small {
+  display: block;
+  color: #56685f;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.scheduled,
+#choices .preview {
+  border-top: 1px solid var(--line);
+  margin-top: 10px;
+}
+.tools {
+  margin-top: 16px;
+}
+.tools button {
+  flex: 1;
+}
+.directions,
+details ol {
+  padding-left: 24px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.directions li,
+details li {
+  padding-left: 5px;
+  margin: 12px 0;
+}
+li::marker {
+  color: var(--rust);
+  font-weight: bold;
+}
+.converter {
+  padding: 22px;
+  margin-bottom: 32px;
+}
+.converter .fields label {
+  flex: 1;
+}
+.converter output {
+  display: block;
+  padding: 12px 16px;
+  font-size: 1.4rem;
+  font-weight: 600;
+  background: var(--soft);
+  border-radius: 12px;
+}
+.converter p,
+.sources {
+  font-size: 0.9rem;
+  margin-bottom: 0;
+}
+details {
+  border-top: 1px solid var(--line);
+}
+summary {
+  padding: 16px 0;
+  cursor: pointer;
+  font-weight: 600;
+}
+summary b {
+  float: right;
+  font-size: 0.9rem;
+  color: var(--green);
+}
+table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+td,
+th {
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.sources a {
+  color: var(--green);
+}
+@media (min-width: 761px) and (max-width: 1050px) {
+  nav button {
+    flex-direction: column;
+    gap: 3px;
+    font-size: 0.83rem;
+    padding: 4px 6px;
+  }
+  .brand {
+    font-size: 1.3rem;
+  }
+}
+@media (max-width: 760px) {
+  nav button {
+    padding: 6px 0;
+    font-size: 0.78rem;
+    line-height: 1.2;
+  }
+  nav {
+    align-items: stretch;
+  }
+  .day {
+    padding: 12px;
+  }
+  .scheduled {
+    gap: 5px;
+  }
+  .scheduled button:not(.preview, .square) {
+    padding: 0 8px;
+  }
+  .scheduled .photo {
+    width: 46px;
+    aspect-ratio: 1;
+  }
+  .week-controls {
+    gap: 5px;
+  }
+  .week-controls button:last-child {
+    padding: 0 9px;
+  }
+  .week-controls b {
+    font-size: 0.92rem;
+  }
+  .converter {
+    padding: 14px;
+  }
+  summary b {
+    float: none;
+    display: block;
+    margin: 4px 0 0 18px;
+  }
+  .tools button {
+    padding: 0 6px;
+  }
+}
+@media (max-width: 410px) {
+  .week-controls button:last-child {
+    width: 100%;
+  }
+  .scheduled .photo {
+    display: none;
+  }
+}
+#print {
+  display: none;
+}
+@page {
+  size: auto;
+  margin: 16mm;
+}
+@media print {
+  :root,
+  body,
+  body:has(dialog[open]) {
+    background: white;
+    color: #132e24;
+    overflow: visible;
+    font-size: 11pt;
+  }
+  body > *:not(#print),
+  dialog[open],
+  dialog::backdrop {
+    display: none !important;
+  }
+  #print {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  #print h1 {
+    font-size: 26pt;
+    margin: 8pt 0;
+    break-after: avoid;
+  }
+  #print h3 {
+    margin: 14pt 0 6pt;
+    border-top: 1px solid #9bad9f;
+    padding-top: 8pt;
+    break-after: avoid;
+  }
+  #print .note {
+    padding: 0;
+    font-size: 10pt;
+    margin: 10pt 0;
+  }
+  #print li {
+    margin: 4pt 0;
+    break-inside: avoid;
+  }
+  #print ul,
+  #print ol {
+    margin: 0;
+    padding-left: 18pt;
+  }
+}
+@media (max-width: 760px) {
+  nav button {
+    flex: 1 0 auto;
+    white-space: nowrap;
+    gap: 5px;
+  }
+  nav {
+    gap: 0;
+  }
+}
+@media (max-width: 360px) {
+  nav button {
+    white-space: normal;
+    flex: 1;
+  }
+  nav button:nth-child(3),
+  nav button:nth-child(4) {
+    flex: 1.35;
+  }
+}
+.find {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.find .search {
+  flex: 1;
+  min-width: 0;
+}
+label.time-limit {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+  font-size: 0.9rem;
+}
+.time-limit select {
+  margin: 0;
+  width: auto;
+  height: 52px;
+  font-weight: 600;
+  color: var(--green);
+}
+dialog .time-limit select {
+  flex: 1;
+}
+main:has(.grid) .filters {
+  margin-bottom: 10px;
+}
+.count {
+  color: #56685f;
+  font-size: 0.875rem;
+  margin-bottom: 16px;
+}
+.paper .info h3,
+.paper .tag {
+  padding-right: 40px;
+}
+.paper .card {
+  min-height: 154px;
+  border-top: 4px solid #cbdcc8;
+}
+.info .meta {
+  padding-right: 43px;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+.info .warn {
+  margin: 0 0 10px;
+}
+dialog .meta {
+  flex-wrap: wrap;
+}
+@media (max-width: 650px) {
+  .find {
+    display: block;
+  }
+  .find .time-limit {
+    margin-top: 10px;
+  }
+  .time-limit select {
+    flex: 1;
+    height: 45px;
+    padding-block: 5px;
+  }
+  main:has(.grid) .filters {
+    margin-top: 10px;
+    margin-bottom: 6px;
+  }
+  .grid {
+    gap: 14px;
+  }
+}
+.review-note {
+  border-left: 4px solid var(--rust);
+  background: #fff3e7;
+}
+.paper .card:hover {
+  background: #f5f8f1;
+}
