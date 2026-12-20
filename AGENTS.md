@@ -14,3 +14,4 @@ Maintain this file with each change to architecture, household workflows, or QA.
 ## Recipe Inbox
 
 Use .agents/skills/kitchen-inbox/SKILL.md whenever recipes arrive. Compare archives and text with the installed collection. Keep the private inventory in Recipe Inbox/.intake.json and include new family meal ideas for genuinely new batches. Keep stable recipe IDs and track corrections without overwriting device edits. Never commit the raw inbox. Reviewed recipe content in dist is part of the app and will be visible to anyone who can access a deployment.
+- The GitHub repository and Pages site are public. Publish only dist/ with git subtree push --prefix dist origin gh-pages. Check staged data for private details and verify the deployed app under /my-kitchen/.

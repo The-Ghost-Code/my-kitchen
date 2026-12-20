@@ -4,7 +4,7 @@ An installable recipe box and grocery list. Start with Recipes, open a meal and 
 
 ## Phone
 
-Open the HTTPS app in Safari on iPhone and use Share → Add to Home Screen, or in Chrome on Android choose Install app or Add to Home screen. Launch from the icon online once, then verify in airplane mode. Sign in if prompted. Use this installed copy consistently. Browser tabs, other devices and other hosts may have separate storage.
+Open [My Kitchen](https://the-ghost-code.github.io/my-kitchen/) in Safari on iPhone and use Share → Add to Home Screen, or in Chrome on Android choose Install app or Add to Home screen. Launch from the icon online once, then verify in airplane mode. Sign in if prompted. Use this installed copy consistently. Browser tabs, other devices and other hosts may have separate storage.
 
 ## Shopping
 
@@ -45,4 +45,4 @@ Search by any combination of title and ingredient words. Select Total time for a
 
 Inbox shows the 63 family recipes in the first intake. New ideas shows six additional suggestions. Start with Ginger Lime Turkey Rice Noodles for a quick dinner. Use the linked component recipe for homemade sauce, butter or pulled pork when you need to make it from scratch. Review substitutions and ingredient labels. The original bread-flour pretzel recipe contains wheat.
 
-For future files ask Codex to refresh the Recipe Inbox. Browser imports check normalized titles and matching ingredients and steps, with review before saving. Edited versions need distinct titles. The family cookbook ships in the static app bundle. Keep the deployment private.
+For future files ask Codex to refresh the Recipe Inbox. Browser imports check normalized titles and matching ingredients and steps, with review before saving. Edited versions need distinct titles. The family cookbook ships in the static app bundle. The repository and site are public. Keep raw inbox files, private notes, exports and backups out of Git.
