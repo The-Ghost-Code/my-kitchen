@@ -1,0 +1,12 @@
+{
+  "name": "kitchen-shelf",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.2",
+    "lucide-static": "0.468.0"
+  }
+}

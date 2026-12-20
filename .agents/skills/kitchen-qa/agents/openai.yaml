@@ -1,0 +1,3 @@
+interface:
+  display_name: "Kitchen Shelf QA"
+  short_description: "Check shopping, recipe imports and offline phone flows"

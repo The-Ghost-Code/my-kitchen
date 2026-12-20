@@ -1,0 +1,519 @@
+import { fresh, flags, meals, methods, stores } from "./data.js";
+import { extract, valid } from "./import.js";
+const $ = (s) => document.querySelector(s),
+  main = $("main"),
+  dialog = $("dialog");
+const key = "kitchen-shelf-v1";
+let db = JSON.parse(localStorage.getItem(key) || "null") || fresh();
+let storeFilter = "All stores";
+const storeOf = (x) => (stores.includes(x.store) ? x.store : "Unassigned");
+const preferred = (name) => db.preferences?.[name.toLowerCase()];
+const storeSelect = (index, name, store) =>
+  `<select class="store" aria-label="Store for ${esc(name)}" data-store="${index}">${stores.map((s) => `<option ${s === store ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`;
+let tab = 0,
+  filter = "All recipes",
+  query = "",
+  queue = [],
+  timer;
+const list = () => db.lists[db.active];
+const esc = (x) =>
+  String(x ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+const icon = (n) =>
+  `<svg aria-hidden="true"><use href="icons.svg#${n}"/></svg>`;
+const btn = (action, symbol, label, cls = "", only = false) =>
+  `<button type="button" data-do="${action}" class="${cls}" aria-label="${esc(label)}">${symbol ? icon(symbol) : ""}${only ? "" : esc(label)}</button>`;
+const small = (action, symbol, label, cls = "") =>
+  btn(action, symbol, label, "square " + cls, true);
+const photo = (r) =>
+  r.photo == null
+    ? `<div class="photo blank">${icon("chef-hat")}</div>`
+    : `<div class="photo"><img alt="" src="meals.png" style="left:-${(r.photo % 3) * 100}%;top:50%;transform:translateY(-${r.photo < 3 ? 25 : 75}%)"></div>`;
+const warning = (x) => {
+  let hits = flags(x, db.avoid);
+  return hits.length
+    ? `<strong class="warn">${icon("shield-alert")} Check ${esc(hits.join(", "))}</strong>`
+    : "";
+};
+const note = () =>
+  `<p class="note">Avoiding <b>${esc(db.avoid || "no saved terms")}</b>. Keyword checks can miss allergens. Verify labels, preparation and cross-contact.</p>`;
+const match = (s) => s.toLowerCase().includes(query.trim().toLowerCase());
+const unique = (arr) => [
+  ...new Map(arr.map((x) => [x.toLowerCase(), x])).values(),
+];
+const history = () =>
+  unique([...db.history, ...db.recipes.flatMap((r) => r.items)]);
+
+function toast(msg) {
+  clearTimeout(timer);
+  const t = $("#toast");
+  (dialog.open ? dialog : document.body).append(t);
+  t.textContent = msg;
+  t.hidden = false;
+  timer = setTimeout(() => (t.hidden = true), 3000);
+}
+function save() {
+  try {
+    localStorage.setItem(key, JSON.stringify(db));
+    render();
+    return true;
+  } catch {
+    alert(
+      "Could not save. Storage may be full. Export a backup before closing.",
+    );
+    return false;
+  }
+}
+function modal(title, body) {
+  document.body.append($("#toast"));
+  dialog.innerHTML = `<div class="between"><h2>${esc(title)}</h2>${small("close", "x", "Close")}</div>${body}`;
+  if (!dialog.open) dialog.showModal();
+  dialog.scrollTop = 0;
+}
+const meta = (r) =>
+  `<div class="meta">${r.time ? icon("clock") + esc(r.time) + " min" : ""}${r.serves ? icon("users") + "Serves " + esc(r.serves) : ""}</div>`;
+const empty = (text) => `<p class="empty">${text}</p>`;
+function render() {
+  $("header").innerHTML =
+    `<div class="bar"><div class="brand">${icon("chef-hat")}Kitchen Shelf</div><nav>${["Recipes", "Shopping list", "Item history"].map((t, i) => btn("tab:" + i, ["book-open", "shopping-basket", "history"][i], t, i === tab ? "active" : "")).join("")}</nav>${small("settings", "settings", "Settings")}</div>`;
+  main.innerHTML = `<div class="between top"><h1>${["My recipes", "Shopping list", "Item history"][tab]}</h1><div class="actions">${tab === 0 ? btn("import", "upload", "Import") + btn("new", "plus", "Add recipe", "primary") : tab === 1 ? btn("list", "folder-plus", "New list", "primary") : ""}</div></div>
+ ${
+   tab === 1
+     ? shopping()
+     : `<label class="search">${icon("search")}<input type="search" value="${esc(query)}" placeholder="${tab ? "Find a past item or recipe ingredient" : "Search recipes or ingredients"}" aria-label="Search"></label>
+ ${tab ? "<p>Tap + to add past items or recipe ingredients to <b>" + esc(list().name) + "</b>.</p>" : '<div class="filters"></div>'}<section></section>`
+ }`;
+  if (tab !== 1) {
+    results();
+    $("input[type=search]").oninput = (e) => {
+      query = e.target.value;
+      results();
+    };
+  } else {
+    $("#item").onkeydown = (e) => {
+      if (e.key === "Enter" && !e.isComposing) {
+        e.preventDefault();
+        $("#quick").requestSubmit();
+      }
+    };
+    $("#quick").onsubmit = (e) => {
+      e.preventDefault();
+      add([$("#item").value]);
+      $("#item").focus();
+    };
+  }
+}
+function results() {
+  if (tab === 2) {
+    $("section").innerHTML =
+      history()
+        .map((x, i) =>
+          match(x) ? row(x, small("again:" + i, "plus", "Add " + x)) : "",
+        )
+        .join("") || empty("No matching items.");
+    return;
+  }
+  $(".filters").innerHTML = [
+    "All recipes",
+    "Favorites",
+    ...methods.slice(0, 2),
+    ...meals,
+  ]
+    .map((f, i) =>
+      btn(
+        "filter:" + i,
+        i === 1 ? "heart" : "",
+        f,
+        f === filter ? "selected" : "",
+      ),
+    )
+    .join("");
+  $("section").innerHTML = `<div class="grid">${
+    db.recipes
+      .map((r, i) =>
+        match([r.title, r.method, ...r.items].join(" ")) &&
+        (filter === "All recipes" ||
+          filter === r.method ||
+          filter === r.meal ||
+          (filter === "Favorites" && r.fav))
+          ? `<article>
+ <button class="card" data-do="open:${i}">${photo(r)}<div class="info"><span class="tag">${esc(r.meal)}${r.method ? " · " + esc(r.method) : ""}</span><h3>${esc(r.title)}</h3>${meta(r)}${warning(r.items.join(" "))}</div></button>
+ ${small("fav:" + i, "heart", r.fav ? "Remove from favorites" : "Add to favorites", r.fav ? "loved" : "")}
+ ${small("pick:" + i, "list-plus", "Shop for " + r.title, "shop")}</article>`
+          : "",
+      )
+      .join("") ||
+    empty("No recipes here yet. Try a different filter or add a recipe.")
+  }</div>`;
+}
+const row = (text, end, start = "") =>
+  `<div class="row">${start}<span>${esc(text)}${warning(text)}</span>${end}</div>`;
+function shopping() {
+  let items = list().items;
+  const visible = items.filter(
+    (x) => storeFilter === "All stores" || storeOf(x) === storeFilter,
+  );
+  const groups = (done) =>
+    stores
+      .map((store) => {
+        const rows = items
+          .map((x, i) =>
+            x.done === done && storeOf(x) === store && visible.includes(x)
+              ? `<div class="row grocery"><label><input type="checkbox" data-index="${i}" ${done ? "checked" : ""}><span>${esc(x.name)}${warning(x.name)}</span></label>${storeSelect(i, x.name, store)}${small("change:" + i, "pencil", "Edit " + x.name)}${small("remove:" + i, "x", "Remove " + x.name)}</div>`
+              : "",
+          )
+          .join("");
+        return rows
+          ? `<section class="group"><h3>${esc(store)}</h3>${rows}</section>`
+          : "";
+      })
+      .join("");
+  return `<div class="between"><select aria-label="Current list" id="lists">${db.lists.map((l, i) => `<option value="${i}" ${i === db.active ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select>${small("rename", "pencil", "Rename list")}${db.lists.length > 1 ? small("deleteList", "trash-2", "Delete list") : ""}</div>
+ <form id="quick"><input id="item" required placeholder="Add an item" aria-label="Add an item" list="past"><datalist id="past">${history()
+   .map((x) => `<option value="${esc(x)}">`)
+   .join(
+     "",
+   )}</datalist><button class="primary">${icon("plus")}Add</button></form>
+ <div class="filters stores">${["All stores", ...stores].map((s, i) => btn("store:" + i, "", s, storeFilter === s ? "selected" : "")).join("")}</div>
+ <div class="between"><b>${visible.filter((x) => !x.done).length} left</b>${btn("tab:2", "history", "Quick add")}</div>
+ ${[false, true]
+   .map(
+     (
+       done,
+     ) => `${done && visible.some((x) => x.done) ? `<div class="between"><h3>Checked off</h3>${btn("clear", "", "Clear checked")}</div>` : ""}
+ ${groups(done)}`,
+   )
+   .join("")}
+ ${items.length && !visible.length ? empty("No items at this store.") : ""}${items.length ? "" : empty("Your list is empty. Add an item above or choose ingredients from a recipe.")}${note()}`;
+}
+function rememberStore(item) {
+  if (item)
+    db.preferences = {
+      ...db.preferences,
+      [item.name.toLowerCase()]: storeOf(item),
+    };
+}
+function add(names) {
+  let count = 0;
+  for (let name of names) {
+    name = name.trim();
+    if (!name) continue;
+    const existing = list().items.find(
+      (x) => x.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (!existing) {
+      list().items.push({
+        name,
+        done: false,
+        store:
+          storeFilter === "All stores"
+            ? preferred(name) || "Unassigned"
+            : storeFilter,
+      });
+      count++;
+    } else if (existing.done) {
+      existing.done = false;
+      count++;
+    }
+    rememberStore(
+      list().items.find((x) => x.name.toLowerCase() === name.toLowerCase()),
+    );
+    db.history = unique([name, ...db.history]);
+  }
+  if (save())
+    toast(count ? `Added ${count} to ${list().name}` : "Already on your list");
+}
+function detail(i, pick) {
+  const r = db.recipes[i];
+  modal(
+    r.title,
+    `${pick ? "" : photo(r) + meta(r)}${note()}
+ <h3>Ingredients</h3><form id="pick">
+ ${r.items.map((x, j) => `<label class="row"><input type="checkbox" name="ingredient" value="${j}" ${warning(x) ? "" : "checked"}><span>${esc(x)}${warning(x)}</span></label>`).join("")}
+ <button class="primary wide">${icon("list-plus")}Add selected to ${esc(list().name)}</button></form>
+ ${r.steps ? `<h3>Directions</h3>${warning(r.steps)}<p class="steps">${esc(r.steps)}</p>` : ""}
+ <div class="actions">${btn("edit:" + i, "pencil", "Edit recipe")}${btn("delete:" + i, "trash-2", "Delete")}</div>`,
+  );
+  $("#pick").onsubmit = (e) => {
+    e.preventDefault();
+    const names = new FormData(e.target)
+      .getAll("ingredient")
+      .map((j) => r.items[j]);
+    if (!names.length) return toast("Select at least one ingredient");
+    dialog.close();
+    add(names);
+  };
+}
+function editor(r = {}, i = -1, importing = false) {
+  modal(
+    importing ? "Review recipe" : i < 0 ? "Add recipe" : "Edit recipe",
+    `<form id="edit">
+ <label>Recipe name<input required name="title" value="${esc(r.title)}"></label>
+ <label>Cooking method<select name="method">${methods.map((m) => `<option ${(r.method || "Other") === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+ <div class="fields"><label>Meal<select name="meal">${meals.map((m) => `<option ${r.meal === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
+ <label>Minutes<input type="number" min="1" name="time" value="${esc(r.time)}"></label>
+ <label>Servings<input type="number" min="1" name="serves" value="${esc(r.serves)}"></label></div>
+ <label>Ingredients · one per line<textarea required name="items" rows="5">${esc(r.items?.join("\n"))}</textarea></label>
+ <label>Directions<textarea name="steps" rows="4">${esc(r.steps)}</textarea></label>
+ <div id="alert"></div>${note()}<button class="primary wide">Save recipe</button>${importing ? btn("queue", "", "Back to import", "wide") : ""}</form>`,
+  );
+  const form = $("#edit");
+  form.oninput = () =>
+    ($("#alert").innerHTML = warning(
+      form.elements.items.value + " " + form.elements.steps.value,
+    ));
+  form.oninput();
+  form.onsubmit = (e) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    data.items = data.items
+      .split("\n")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    if (!data.title.trim() || !data.items.length)
+      return toast("Enter a name and ingredients");
+    if (i < 0) db.recipes.unshift(data);
+    else Object.assign(r, data);
+    tab = 0;
+    filter = "All recipes";
+    query = "";
+    if (save()) {
+      if (importing) {
+        queue.splice(queue.indexOf(r), 1);
+        if (queue.length) return review();
+      }
+      dialog.close();
+      toast("Recipe saved");
+    }
+  };
+}
+function importBox() {
+  modal(
+    "Import recipes",
+    `<p>Paste a ChatGPT recipe or choose a text file or extracted conversations JSON file. Files stay on this device.</p>
+ <label>Recipe text<textarea id="paste" rows="8" placeholder="Recipe title&#10;Ingredients&#10;1 cup white rice&#10;Directions&#10;Cook rice…"></textarea></label>
+ <label>Or choose a file<input type="file" id="file" accept=".json,.txt,.md"></label>
+ <p id="feedback" role="alert"></p>${btn("parse", "search", "Find recipes", "primary wide")}`,
+  );
+}
+function review() {
+  modal(
+    "Review imports",
+    `<p>${queue.length} found. Check the name, ingredients and steps before saving each recipe.</p>${queue.map((r, i) => row(r.title || "Untitled recipe", btn("review:" + i, "pencil", "Review"))).join("")}`,
+  );
+}
+function settings() {
+  modal(
+    "Kitchen settings",
+    `<label>Ingredients to avoid, separated by commas<textarea id="avoid">${esc(db.avoid)}</textarea></label>
+ ${note()}${btn("prefs", "check", "Save preferences", "primary")}
+ <h3>Data on this device</h3><p>Nothing syncs across devices. Export a backup before clearing browser data or changing devices.</p>
+ ${btn("backup", "download", "Export backup")}<label>Restore a Kitchen Shelf backup<input type="file" accept=".json" id="restore"></label>`,
+  );
+}
+document.onchange = async (e) => {
+  const t = e.target;
+  if (t.dataset.store != null) {
+    const x = list().items[t.dataset.store];
+    x.store = t.value;
+    rememberStore(x);
+    save();
+    toast("Assigned to " + t.value);
+  }
+  if (t.id === "lists") {
+    storeFilter = "All stores";
+    db.active = Number(t.value);
+    save();
+  }
+  if (t.dataset.index != null) {
+    list().items[t.dataset.index].done = t.checked;
+    save();
+  }
+  if (t.id === "restore" && t.files[0]) {
+    try {
+      const next = JSON.parse(await t.files[0].text());
+      if (!valid(next)) throw Error();
+      if (
+        confirm(
+          "Replace all current recipes, lists, history and preferences with this backup?",
+        )
+      ) {
+        localStorage.setItem(key, JSON.stringify(next));
+        db = next;
+        dialog.close();
+        render();
+        toast("Backup restored");
+      }
+    } catch {
+      toast("Unable to restore. Check the backup and available storage.");
+    }
+  }
+};
+document.onclick = async (e) => {
+  const b = e.target.closest("[data-do]");
+  if (!b) return;
+  const [a, index] = b.dataset.do.split(":"),
+    i = Number(index),
+    r = db.recipes[i],
+    items = list().items;
+  switch (a) {
+    case "close":
+      dialog.close();
+      break;
+    case "store":
+      storeFilter = ["All stores", ...stores][i];
+      render();
+      $(".selected").scrollIntoView({ block: "nearest", inline: "nearest" });
+      break;
+    case "tab":
+      storeFilter = "All stores";
+      tab = i;
+      query = "";
+      filter = "All recipes";
+      render();
+      window.scrollTo(0, 0);
+      break;
+    case "filter":
+      filter = ["All recipes", "Favorites", ...methods.slice(0, 2), ...meals][
+        i
+      ];
+      results();
+      $(".selected").scrollIntoView({ block: "nearest", inline: "nearest" });
+      break;
+    case "new":
+      editor();
+      break;
+    case "edit":
+      editor(r, i);
+      break;
+    case "delete":
+      if (confirm("Delete this recipe?")) {
+        db.recipes.splice(i, 1);
+        dialog.close();
+        save();
+      }
+      break;
+    case "open":
+    case "pick":
+      detail(i, a === "pick");
+      break;
+    case "fav":
+      r.fav = !r.fav;
+      save();
+      break;
+    case "again":
+      add([history()[i]]);
+      break;
+    case "list":
+    case "rename": {
+      const name = prompt(
+        "List name",
+        a === "rename" ? list().name : "",
+      )?.trim();
+      if (!name) return;
+      if (db.lists.some((l) => l.name.toLowerCase() === name.toLowerCase()))
+        return toast("That list already exists");
+      storeFilter = "All stores";
+      if (a === "list") db.active = db.lists.push({ name, items: [] }) - 1;
+      else list().name = name;
+      save();
+      break;
+    }
+    case "deleteList":
+      if (confirm("Delete this list and its items?")) {
+        db.lists.splice(db.active, 1);
+        db.active = 0;
+        save();
+      }
+      break;
+    case "clear":
+      list().items = items.filter(
+        (x) =>
+          !x.done ||
+          (storeFilter !== "All stores" && storeOf(x) !== storeFilter),
+      );
+      save();
+      break;
+    case "remove":
+      items.splice(i, 1);
+      save();
+      break;
+    case "change": {
+      const name = prompt("Item and quantity", items[i].name)?.trim();
+      if (name) {
+        items[i].name = name;
+        rememberStore(
+          list().items.find((x) => x.name.toLowerCase() === name.toLowerCase()),
+        );
+        db.history = unique([name, ...db.history]);
+        save();
+      }
+      break;
+    }
+    case "settings":
+      settings();
+      break;
+    case "prefs":
+      db.avoid = $("#avoid").value;
+      dialog.close();
+      save();
+      toast("Preferences saved");
+      break;
+    case "backup": {
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(
+        new Blob([JSON.stringify(db)], { type: "application/json" }),
+      );
+      link.download =
+        "kitchen-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+      break;
+    }
+    case "import":
+      queue = [];
+      importBox();
+      break;
+    case "parse": {
+      const file = $("#file").files[0],
+        status = $("#feedback");
+      try {
+        status.textContent = "Looking for recipes…";
+        queue = extract(file ? await file.text() : $("#paste").value);
+        if (!status.isConnected) return;
+        if (queue.length) review();
+        else
+          status.textContent =
+            "No recipes found. Include an Ingredients heading and a Directions heading on separate lines.";
+      } catch {
+        status.textContent =
+          "Could not read this file. Try pasting one recipe or choosing an extracted JSON file.";
+      }
+      break;
+    }
+    case "queue":
+      review();
+      break;
+    case "review":
+      editor(queue[i], -1, true);
+      break;
+  }
+};
+dialog.onclose = () => {
+  document.body.append($("#toast"));
+  dialog.innerHTML = "";
+  queue = [];
+};
+window.addEventListener("storage", (e) => {
+  if (e.key === key && e.newValue) {
+    db = JSON.parse(e.newValue);
+    dialog.close();
+    render();
+    toast("Updated in another tab");
+  }
+});
+render();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");
