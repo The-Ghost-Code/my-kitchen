@@ -5,6 +5,9 @@ export const stores = [
   "Walmart",
   "WinCo",
   "Trader Joe's",
+  "Dollar Store",
+  "Home Depot",
+  "Target",
   "Unassigned",
 ];
 export const methods = [

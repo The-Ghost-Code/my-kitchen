@@ -78,6 +78,7 @@ export function extract(raw) {
   return result;
 }
 import { validPlan } from "./planner.js";
+import { validStore } from "./shopping.js";
 export function valid(d) {
   const string = (x) => typeof x === "string",
     strings = (x) => Array.isArray(x) && x.every(string);
@@ -87,6 +88,8 @@ export function valid(d) {
       (typeof d.preferences === "object" &&
         Object.values(d.preferences).every(string))) &&
     string(d.avoid) &&
+    (d.customStores === undefined ||
+      (Array.isArray(d.customStores) && d.customStores.every(validStore))) &&
     strings(d.history) &&
     (d.installedRecipes === undefined || strings(d.installedRecipes)) &&
     Array.isArray(d.lists) &&
