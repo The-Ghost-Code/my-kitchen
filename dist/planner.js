@@ -1,4 +1,5 @@
 import { matches, timePicker, duration } from "./discovery.js";
+import { allowed, portion, yieldInfo } from "./portions.js";
 // Keep dates in local calendar time, including across daylight saving changes.
 const key = (d) =>
   [
@@ -37,6 +38,7 @@ export function validPlan(db) {
         id(p.id) &&
         ids.has(p.recipe) &&
         slots.includes(p.slot) &&
+        (p.target === undefined || allowed(p.target)) &&
         typeof p.day === "string" &&
         /^\d{4}-\d{2}-\d{2}$/.test(p.day) &&
         key(date(p.day)) === p.day,
@@ -105,6 +107,7 @@ export function planner({
   go,
 }) {
   const recipe = (p) => db.recipes.find((r) => r.id === p.recipe);
+  const planned = (p) => portion(recipe(p), p.target);
   const week = () =>
     db.plan
       .filter((p) => days().includes(p.day))
@@ -128,7 +131,7 @@ export function planner({
    .filter((p) => p.day === day)
    .map(
      (p) =>
-       `<div class="scheduled"><button class="preview" data-do="open:${db.recipes.indexOf(recipe(p))}">${photo(recipe(p))}<span><small>${p.slot}</small>${esc(recipe(p).title)}</span></button>${btn("move:" + db.plan.indexOf(p), "", "Move")}${small("unschedule:" + db.plan.indexOf(p), "x", "Remove " + recipe(p).title + " from plan")}</div>`,
+       `<div class="scheduled"><button class="preview" data-do="open:${db.recipes.indexOf(recipe(p))}:${db.plan.indexOf(p)}">${photo(recipe(p))}<span><small>${p.slot}${p.target ? " · " + esc(planned(p).serves) : ""}</small>${esc(recipe(p).title)}</span></button>${btn("move:" + db.plan.indexOf(p), "", "Move")}${small("unschedule:" + db.plan.indexOf(p), "x", "Remove " + recipe(p).title + " from plan")}</div>`,
    )
    .join("")}</section>`,
    )
@@ -155,16 +158,19 @@ export function planner({
           .join("") || "<p>No recipes found.</p>");
     input.oninput();
   }
-  function schedule(r, day, entry) {
+  function schedule(r, day, entry, target) {
+    const { base, unit } = yieldInfo(r);
     modal(
       entry ? "Move meal" : "Plan meal",
       `<div class="preview">${preview(r)}</div><form id="schedule"><label>Day<input name="day" required type="date" min="1900-01-01" max="9999-12-31" value="${day}"></label>
  <label>Meal<select name="slot">${slots.map((s) => `<option ${s === (entry?.slot || r.meal) ? "selected" : ""}>${s}</option>`).join("")}</select></label>
+ <label>Yield · ${esc(unit)}<input name="target" type="number" min="0.001" max="10000" step="any" required value="${entry?.target ?? target ?? base}"></label>
  <button class="primary wide">${entry ? "Move meal" : "Add to plan"}</button></form>`,
     );
     dialog.querySelector("form").onsubmit = (e) => {
       e.preventDefault();
       const data = Object.fromEntries(new FormData(e.target));
+      data.target = Number(data.target);
       if (entry) Object.assign(entry, data);
       else db.plan.push({ ...data, id: uid(), recipe: r.id });
       start = monday(data.day);
@@ -177,7 +183,7 @@ export function planner({
   function shop() {
     const rows = new Map();
     for (const p of week())
-      for (const line of recipe(p).items) {
+      for (const line of planned(p).items) {
         const k = line.toLowerCase();
         if (!rows.has(k)) rows.set(k, { line, count: 0 });
         rows.get(k).count++;
@@ -201,7 +207,7 @@ export function planner({
       add(selected);
     };
   }
-  function handle(a, i, day) {
+  function handle(a, i, day, target) {
     switch (a) {
       case "week":
         start = i ? shift(start, 7 * i) : monday(today());
@@ -211,7 +217,7 @@ export function planner({
         choose(days()[i]);
         break;
       case "schedule":
-        schedule(db.recipes[i], day || today());
+        schedule(db.recipes[i], day || today(), undefined, target);
         break;
       case "move":
         schedule(recipe(db.plan[i]), db.plan[i].day, db.plan[i]);

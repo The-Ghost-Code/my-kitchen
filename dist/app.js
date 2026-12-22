@@ -4,6 +4,7 @@ import { planner, uid } from "./planner.js";
 import { guide, bindGuide } from "./guide.js";
 import { duplicate, matches, timePicker, duration } from "./discovery.js";
 import { prepare } from "./library.js";
+import { portion, yieldInfo, allowed } from "./portions.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   dialog = $("dialog");
@@ -291,7 +292,7 @@ function add(names) {
 }
 function directions(r) {
   return r.steps
-    ? `<h3>Directions</h3>${warning(r.steps)}<ol class="directions">${r.steps
+    ? `<h3>Directions</h3>${r.guidance ? `<p class="timing">${esc(r.guidance)}</p>` : ""}${warning(r.steps)}<ol class="directions">${r.steps
         .split(/\n+/)
         .filter((x) => x.trim())
         .map((x) => `<li>${esc(x)}</li>`)
@@ -321,18 +322,57 @@ window.addEventListener("afterprint", () => {
   document.title = "My Kitchen";
   $("#print").replaceChildren();
 });
-function detail(i, pick) {
-  const r = db.recipes[i];
+function detail(i, pick, initial) {
+  const original = db.recipes[i];
+  const {base,unit,raw,range,batch}=yieldInfo(original)
+  let target=allowed(initial)?initial:base
+  let r=portion(original,target)
+  const rows=()=>r.items.map((x,j)=>`<label class="row"><input type="checkbox" name="ingredient" value="${j}" ${warning(x)||/optional/i.test(x)?"":"checked"}><span>${esc(x)}${warning(x)}</span></label>`).join("")
   modal(
     r.title,
-    `${pick ? "" : (r.photo == null ? "" : photo(r)) + meta(r)}<div class="actions tools">${btn("schedule:" + i, "calendar-days", "Plan meal")}${btn("print:" + i, "printer", "Print / PDF")}</div>${note()}${reviewNotice(r)}${componentLink(r)}
- <h3>Ingredients</h3><form id="pick">
- ${r.items.map((x, j) => `<label class="row"><input type="checkbox" name="ingredient" value="${j}" ${warning(x) || /optional/i.test(x) ? "" : "checked"}><span>${esc(x)}${warning(x)}</span></label>`).join("")}
+    `${pick || r.photo == null ? "" : photo(r)}
+ <div class="portion">
+ <div class="portion-head"><b>${esc(unit)}</b><span>${original.time?icon("clock")+duration(original.time)+" original":""}</span></div>
+ <div class="portion-controls">${small("less","minus","Decrease yield")}<input type="number" inputmode="decimal" id="yield" min="0.001" max="10000" step="any" required aria-label="Recipe yield" value="${target}">${small("more","plus","Increase yield")}${btn("resetYield","","Reset")}</div>
+ <div class="portion-shortcuts">${[...new Set([2,4,base/2,base*2])].filter(n=>allowed(n)&&n!==base).map(n=>btn("portion:"+n,"",n===2||n===4?String(n):n===base/2?"Half":"Double")).join("")}</div>
+ <small>Original ${esc(raw)}${range?" · scaled from "+base:batch?" · adjust by batch":""}</small>
+ <div id="portion-status" role="status"></div></div>
+ <div class="actions tools">${btn("schedule:" + i, "calendar-days", "Plan meal")}${btn("print:" + i, "printer", "Print / PDF")}</div>${note()}${reviewNotice(r)}${componentLink(r)}
+ <h3>Ingredients</h3><form id="pick"><div id="amounts">${rows()}</div>
  <button class="primary wide">${icon("list-plus")}Add selected to ${esc(list().name)}</button></form>
- ${directions(r)}
+ <div id="instructions">${directions(r)}</div>
  ${r.familyNotes ? `<h3>Family notes</h3><p class="steps">${esc(r.familyNotes)}</p>` : ""}
  <div class="actions">${btn("edit:" + i, "pencil", "Edit recipe")}${btn("delete:" + i, "trash-2", "Delete")}</div>`,
   );
+  const input=$("#yield")
+  const controls=$(".portion")
+  function update(){
+    const n=input.valueAsNumber
+    const valid=allowed(n)&&input.validity.valid
+    dialog.querySelectorAll(".tools button,#pick button").forEach(b=>b.disabled=!valid)
+    $("#portion-status").textContent=valid?"":"Enter a positive yield up to 10,000."
+    if(!valid)return
+    const choices=Array.from(dialog.querySelectorAll("#amounts input"),x=>x.checked)
+    target=n
+    r=portion(original,target)
+    $("#amounts").innerHTML=rows()
+    dialog.querySelectorAll("#amounts input").forEach((x,j)=>x.checked=choices[j])
+    $("#instructions").innerHTML=directions(r)
+    $("#portion-status").textContent=r.guidance||""
+    controls.querySelector('[data-do="less"]').disabled=target<=Math.min(1,base)
+    controls.querySelector('[data-do="more"]').disabled=target>=10000
+    controls.querySelectorAll(".portion-shortcuts button").forEach(b=>b.setAttribute("aria-pressed",Number(b.dataset.do.split(":")[1])===target))
+  }
+  input.oninput=update
+  controls.onclick=e=>{
+    const b=e.target.closest("button")
+    if(!b)return
+    const [action,value]=b.dataset.do.split(":")
+    const step=base<1?base:1
+    input.value=action==="portion"?value:action==="resetYield"?base:action==="more"?Math.min(10000,target+step):Math.max(step,target-step)
+    update()
+  }
+  update()
   $("#pick").onsubmit = (e) => {
     e.preventDefault();
     const names = new FormData(e.target)
@@ -470,7 +510,7 @@ document.onclick = async (e) => {
     items = list().items;
   switch (a) {
     case "print":
-      printRecipe(r);
+      printRecipe(portion(r,$("#yield")?.valueAsNumber));
       break;
     case "week":
     case "schedule":
@@ -479,7 +519,7 @@ document.onclick = async (e) => {
     case "unschedule":
     case "shopweek":
     case "calendar":
-      plan().handle(a, i, day);
+      plan().handle(a, i, day, $("#yield")?.valueAsNumber);
       break;
     case "close":
       dialog.close();
@@ -519,7 +559,7 @@ document.onclick = async (e) => {
       break;
     case "open":
     case "pick":
-      detail(i, a === "pick");
+      detail(i, a === "pick", day ? db.plan[Number(day)]?.target : undefined);
       break;
     case "fav":
       r.fav = !r.fav;

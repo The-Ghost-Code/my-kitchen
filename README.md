@@ -46,3 +46,11 @@ Search by any combination of title and ingredient words. Select Total time for a
 Inbox shows the 63 family recipes in the first intake. New ideas shows six additional suggestions. Start with Ginger Lime Turkey Rice Noodles for a quick dinner. Use the linked component recipe for homemade sauce, butter or pulled pork when you need to make it from scratch. Review substitutions and ingredient labels. The original bread-flour pretzel recipe contains wheat.
 
 For future files ask Codex to refresh the Recipe Inbox. Browser imports check normalized titles and matching ingredients and steps, with review before saving. Edited versions need distinct titles. The family cookbook ships in the static app bundle. The repository and site are public. Keep raw inbox files, private notes, exports and backups out of Git.
+
+## Change servings or batch size
+
+Open a recipe, enter a yield or tap a shortcut. The control uses the recipe’s unit, such as servings, cakes or cookies. Ranges use the upper end as the starting count. A missing or text-only yield scales by batches. Reset restores the saved amount. Edit recipe changes the original. Adjusting the yield does not.
+
+Print, Add selected and Plan meal use the displayed amounts. Each planned meal keeps its own yield, including when moved. To adjust an existing plan entry, tap Move and change Yield. Shop week uses those saved amounts.
+
+Times refer to the original recipe. Follow the batch guidance, check doneness and allow extra time for additional trays. Review unusual free-text amounts, packaging, pan dimensions and seasonings manually. Separate quantities like oil for frying depend on the pan.

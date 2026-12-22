@@ -31,3 +31,7 @@ The first intake reconciled 79 recipe files (including ZIP members) to 63 recipe
 
 cookbook.js holds the reviewed entries and ideas.js the original suggestions. library.js installs missing IDs once. installedRecipes is retained in backups even after deletion. Existing recipe IDs and titles take precedence. discovery.js normalizes spelling, case and punctuation for duplicate checks, matches search words and provides the shared total-time picker. Durations are estimates, including required waits and excluding optional prep-ahead variants. Cookbooks are bundled client-side and visible to anyone with site access. Personal originals and inventory are excluded.
 GitHub Pages serves the root of the gh-pages branch, built from dist/ with git subtree. The main branch is public source. Never include private inbox content or device data in either branch.
+
+## Portion scaling
+
+dist/portions.js derives a temporary recipe from the unchanged original. It parses common ranges, decimal and mixed fractions, scales measured ingredients and recognized amounts in directions, and keeps time and temperature separate. Yield ranges use the high endpoint. A missing numeric yield uses one batch. Free-text parsing is heuristic. Avoid changing cooking temperatures or multiplying cook times by the portion ratio. Individual plan entries can carry a numeric target. Records without one use the original recipe. Plan previews, weekly shopping and printing resolve the same recipe ID and amounts.
