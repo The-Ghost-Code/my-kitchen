@@ -35,3 +35,7 @@ GitHub Pages serves the root of the gh-pages branch, built from dist/ with git s
 ## Portion scaling
 
 dist/portions.js derives a temporary recipe from the unchanged original. It parses common ranges, decimal and mixed fractions, scales measured ingredients and recognized amounts in directions, and keeps time and temperature separate. Yield ranges use the high endpoint. A missing numeric yield uses one batch. Free-text parsing is heuristic. Avoid changing cooking temperatures or multiplying cook times by the portion ratio. Individual plan entries can carry a numeric target. Records without one use the original recipe. Plan previews, weekly shopping and printing resolve the same recipe ID and amounts.
+
+## Shopping imports and locations
+
+`shopping.js` validates the versioned JSON input before the app displays its review. Import opens the file locally and applies only selected rows to the current list. Custom stores are optional records in backups with a name and location. Existing item store strings remain valid. New branch labels use the store name and branch separated by a middle dot for grouping and filtering. Duplicate item checks normalize whitespace and case while preserving amount text and saved spelling.

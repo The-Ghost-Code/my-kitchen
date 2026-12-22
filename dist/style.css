@@ -1052,3 +1052,7 @@ dialog .timing {
     padding-top: 5pt;
   }
 }
+.shopping-tools { flex-wrap: wrap; margin-bottom: 10px; }
+.import-store { display: block; color: var(--muted, #486052); }
+.shopping-example { overflow: auto; padding: 12px; background: #edf3ea; border-radius: 8px; }
+#shopping-error:empty { display: none; }

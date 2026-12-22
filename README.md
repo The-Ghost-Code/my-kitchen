@@ -54,3 +54,21 @@ Open a recipe, enter a yield or tap a shortcut. The control uses the recipe’s 
 Print, Add selected and Plan meal use the displayed amounts. Each planned meal keeps its own yield, including when moved. To adjust an existing plan entry, tap Move and change Yield. Shop week uses those saved amounts.
 
 Times refer to the original recipe. Follow the batch guidance, check doneness and allow extra time for additional trays. Review unusual free-text amounts, packaging, pan dimensions and seasonings manually. Separate quantities like oil for frying depend on the pan.
+
+## Import groceries and add stores
+
+In **Shopping list**, open **Import list** to upload a JSON file or paste JSON. Expand **Format and AI instructions** to download an example. For an AI-generated list, provide the example and ask it to return JSON only.
+
+```json
+{
+  "format": "my-kitchen-shopping-v1",
+  "items": [
+    { "item": "Cranberries", "quantity": "2 bags", "store": "Target", "location": "South Hill" },
+    { "item": "Painter’s tape", "store": "Home Depot" }
+  ]
+}
+```
+
+Only `item` is required on each row. Amounts are text, and a location needs a store name. Review the items before adding them to the current list. Selected new items with an unfamiliar store or branch add that option to the store menu.
+
+Use **Add store** to enter a store and optionally a branch, then choose it from an item’s store menu or use its filter. Target, Dollar Store and Home Depot are included. Typing an item and pressing **Add** or Enter adds it directly. **Quick add** opens searchable history. Items whose names and amounts match reuse saved spelling and the last store when adding from **All stores**. New amounts stay separate.

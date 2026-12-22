@@ -5,18 +5,24 @@ import { guide, bindGuide } from "./guide.js";
 import { duplicate, matches, timePicker, duration } from "./discovery.js";
 import { prepare } from "./library.js";
 import { portion, yieldInfo, allowed } from "./portions.js";
+import { itemKey, storeLabel, validStore, shoppingExample, parseShopping } from "./shopping.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   dialog = $("dialog");
 const key = "kitchen-shelf-v1";
 let db = prepare(JSON.parse(localStorage.getItem(key) || "null") || fresh());
 let storeFilter = "All stores";
-const storeOf = (x) => (stores.includes(x.store) ? x.store : "Unassigned");
-const storeKey = (name) => name.replace(/^\d+ × /, "").toLowerCase();
+const storeNames = () => [
+  ...new Set([...stores.filter(s => s !== "Unassigned"),
+    ...(db.customStores || []).flatMap(store => [store.name, storeLabel(store)])]),
+  "Unassigned",
+];
+const storeOf = (x) => storeNames().includes(x.store) ? x.store : "Unassigned";
+const storeKey = (name) => itemKey(name.replace(/^\d+ × /, ""));
 const preferred = (name) =>
   db.preferences?.[storeKey(name)] ?? db.preferences?.[name.toLowerCase()];
 const storeSelect = (index, name, store) =>
-  `<select class="store" aria-label="Store for ${esc(name)}" data-store="${index}">${stores.map((s) => `<option ${s === store ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`;
+  `<select class="store" aria-label="Store for ${esc(name)}" data-store="${index}">${storeNames().map((s) => `<option value="${esc(s)}" ${s === store ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`;
 const filters = [
   "All recipes",
   "Favorites",
@@ -61,11 +67,14 @@ const warning = (x) => {
 const note = () =>
   `<p class="note">Avoiding <b>${esc(db.avoid || "no saved terms")}</b>. Keyword checks can miss allergens. Verify labels, preparation and cross-contact.</p>`;
 const match = (s) => s.toLowerCase().includes(query.trim().toLowerCase());
-const unique = (arr) => [
-  ...new Map(arr.map((x) => [x.toLowerCase(), x])).values(),
-];
-const history = () =>
-  unique([...db.history, ...db.recipes.flatMap((r) => r.items)]);
+function history() {
+  const entries = new Map();
+  for (const name of [...db.history, ...db.recipes.flatMap(r => r.items)]) {
+    const key = itemKey(name);
+    if (!entries.has(key)) entries.set(key, name);
+  }
+  return [...entries.values()];
+}
 
 function toast(msg) {
   clearTimeout(timer);
@@ -158,10 +167,11 @@ function render() {
         $("#quick").requestSubmit();
       }
     };
-    $("#quick").onsubmit = (e) => {
+    $("#quick").onsubmit = async (e) => {
       e.preventDefault();
-      add([$("#item").value]);
-      $("#item").focus();
+      const input = $("#item");
+      if (!input.value.trim()) return;
+      await add([input.value]);
     };
   }
 }
@@ -221,7 +231,7 @@ function shopping() {
     (x) => storeFilter === "All stores" || storeOf(x) === storeFilter,
   );
   const groups = (done) =>
-    stores
+    storeNames()
       .map((store) => {
         const rows = items
           .map((x, i) =>
@@ -236,12 +246,9 @@ function shopping() {
       })
       .join("");
   return `<div class="between"><select aria-label="Current list" id="lists">${db.lists.map((l, i) => `<option value="${i}" ${i === db.active ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select>${small("rename", "pencil", "Rename list")}${db.lists.length > 1 ? small("deleteList", "trash-2", "Delete list") : ""}</div>
- <form id="quick"><input id="item" required placeholder="Add an item" aria-label="Add an item" list="past"><datalist id="past">${history()
-   .map((x) => `<option value="${esc(x)}">`)
-   .join(
-     "",
-   )}</datalist><button class="primary">${icon("plus")}Add</button></form>
- <div class="filters stores">${["All stores", ...stores].map((s, i) => btn("store:" + i, "", s, storeFilter === s ? "selected" : "")).join("")}</div>
+ <form id="quick"><input id="item" required autocomplete="off" placeholder="Add an item" aria-label="Add an item"><button class="primary">${icon("plus")}Add</button></form>
+ <div class="actions shopping-tools">${btn("shoppingImport","upload","Import list")}${btn("storeSetup","plus","Add store")}</div>
+ <div class="filters stores">${["All stores", ...storeNames()].map((s, i) => btn("store:" + i, "", s, storeFilter === s ? "selected" : "")).join("")}</div>
  <div class="between"><b>${visible.filter((x) => !x.done).length} left</b>${btn("tab:2", "history", "Quick add")}</div>
  ${[false, true]
    .map(
@@ -260,35 +267,107 @@ function rememberStore(item) {
       [storeKey(item.name)]: storeOf(item),
     };
 }
-function add(names) {
+async function add(names) {
   let count = 0;
-  for (let name of names) {
-    name = name.trim();
+  const savedNames = new Map(history().map(name => [itemKey(name), name]));
+  for (const entry of names) {
+    const typed = (typeof entry === "string" ? entry : entry.name).trim();
+    const match = itemKey(typed);
+    const name = savedNames.get(match) || typed;
     if (!name) continue;
     const existing = list().items.find(
-      (x) => x.name.toLowerCase() === name.toLowerCase(),
+      (x) => itemKey(x.name) === match,
     );
     if (!existing) {
       list().items.push({
         name,
         done: false,
         store:
-          storeFilter === "All stores"
-            ? preferred(name) || "Unassigned"
-            : storeFilter,
+          (entry.destination ? registerStore(entry.destination) : null) ||
+          (storeFilter === "All stores" ? preferred(name) || "Unassigned" : storeFilter),
       });
       count++;
+      rememberStore(list().items.at(-1));
+      if (!savedNames.has(match)) {
+        db.history.unshift(name);
+        savedNames.set(match, name);
+      }
     } else if (existing.done) {
       existing.done = false;
       count++;
     }
-    rememberStore(
-      list().items.find((x) => x.name.toLowerCase() === name.toLowerCase()),
-    );
-    db.history = unique([name, ...db.history]);
   }
-  if (save())
+  if (await save())
     toast(count ? `Added ${count} to ${list().name}` : "Already on your list");
+}
+function registerStore(store) {
+  const options = storeNames();
+  const name = options.find(name => itemKey(name) === itemKey(store.name)) || store.name;
+  const label = storeLabel({ ...store, name });
+  const existing = options.find(name => itemKey(name) === itemKey(label));
+  if (existing) return existing;
+  db.customStores ??= [];
+  db.customStores.push({ ...store, name });
+  return label;
+}
+function storeSetup() {
+  const names = [...new Set([...stores.filter(name => name !== "Unassigned"),
+    ...(db.customStores || []).map(store => store.name)])];
+  modal("Add store or location", `<form id="store-setup">
+    <label>Store name<input name="name" required maxlength="80" list="store-names" placeholder="e.g. Target"></label>
+    <datalist id="store-names">${names.map(name => `<option value="${esc(name)}">`).join("")}</datalist>
+    <label>Location (optional)<input name="location" maxlength="100" placeholder="e.g. South Hill"></label>
+    <p>Choose the new store or location from an item’s store menu.</p>
+    <button class="primary wide">Save store</button></form>`);
+  $("#store-setup").onsubmit = async (e) => {
+    e.preventDefault();
+    const fields = new FormData(e.currentTarget);
+    const name = fields.get("name").trim();
+    const store = { name: names.find(value => itemKey(value) === itemKey(name)) || name,
+      location: fields.get("location").trim() };
+    if (!validStore(store)) return toast("Enter a valid store name and location.");
+    if (storeNames().some(value => itemKey(value) === itemKey(storeLabel(store))))
+      return toast("That store or location is already available.");
+    registerStore(store);
+    if (await save()) {
+      dialog.close();
+      toast("Saved " + storeLabel(store));
+    }
+  };
+}
+function shoppingImport() {
+  modal("Import shopping list", `<p>Upload a JSON file or paste the contents. Review the items before adding them to <b>${esc(list().name)}</b>.</p>
+    <label>Shopping JSON file<input type="file" id="shopping-file" accept=".json,application/json"></label>
+    <label>Paste shopping JSON<textarea id="shopping-text" rows="5" placeholder="Paste the JSON here"></textarea></label>
+    <details><summary>Format and AI instructions</summary>
+    <p>Ask your AI to use this example. Put amounts in quantity. Include a store or branch only if you know it. Return JSON only.</p>
+    <pre class="shopping-example">${esc(JSON.stringify(shoppingExample,null,2))}</pre>
+    <a download="shopping-list-example.json" href="data:application/json,${encodeURIComponent(JSON.stringify(shoppingExample,null,2))}">Download example JSON</a></details>
+    <p id="shopping-error" role="alert"></p>${btn("previewShopping","upload","Review items","primary wide")}`);
+}
+async function previewShopping() {
+  const field = $("#shopping-file");
+  const text = $("#shopping-text").value;
+  const file = field.files[0];
+  try {
+    if (file?.size > 200000) throw Error("Use a shopping file under 200 KB.");
+    const rows = parseShopping(file ? await file.text() : text);
+    if (!field.isConnected) return;
+    modal("Review shopping list", `<p>Adding to <b>${esc(list().name)}</b>. Existing items keep their store. Uncheck anything you want to leave out.</p>
+      <form id="shopping-review">${rows.map(({name,destination},i) =>
+        `<label class="row"><input type="checkbox" name="row" value="${i}" ${warning(name) ? "" : "checked"}><span>${esc(name)}${destination ? `<small class="import-store">${esc(storeLabel(destination))}</small>` : ""}${warning(name)}</span></label>`).join("")}
+      <button class="primary wide">Add selected to ${esc(list().name)}</button></form>`);
+    $("#shopping-review").onsubmit = (e) => {
+      e.preventDefault();
+      const selected = new FormData(e.currentTarget).getAll("row").map(i => rows[i]);
+      if (!selected.length) return toast("Select at least one item.");
+      storeFilter = "All stores";
+      dialog.close();
+      add(selected);
+    };
+  } catch (error) {
+    if (field.isConnected) $("#shopping-error").textContent = error.message;
+  }
 }
 function directions(r) {
   return r.steps
@@ -525,9 +604,18 @@ document.onclick = async (e) => {
       dialog.close();
       break;
     case "store":
-      storeFilter = ["All stores", ...stores][i];
+      storeFilter = ["All stores", ...storeNames()][i];
       render();
       $(".selected").scrollIntoView({ block: "nearest", inline: "nearest" });
+      break;
+    case "storeSetup":
+      storeSetup();
+      break;
+    case "shoppingImport":
+      shoppingImport();
+      break;
+    case "previewShopping":
+      await previewShopping();
       break;
     case "tab":
       go(i);
@@ -605,11 +693,13 @@ document.onclick = async (e) => {
     case "change": {
       const name = prompt("Item and quantity", items[i].name)?.trim();
       if (name) {
+        const key = itemKey(name);
+        if (items.some((item, j) => j !== i && itemKey(item.name) === key))
+          return toast("That item is already on this list.");
         items[i].name = name;
-        rememberStore(
-          list().items.find((x) => x.name.toLowerCase() === name.toLowerCase()),
-        );
-        db.history = unique([name, ...db.history]);
+        rememberStore(items[i]);
+        if (!history().some(savedName => itemKey(savedName) === key))
+          db.history.unshift(name);
         save();
       }
       break;
