@@ -6,10 +6,13 @@ import { duplicate, matches, timePicker, duration } from "./discovery.js";
 import { prepare } from "./library.js";
 import { portion, yieldInfo, allowed } from "./portions.js";
 import { itemKey, storeLabel, validStore, shoppingExample, parseShopping } from "./shopping.js";
+import { today, tripLabel, refreshTrip, suggestions, validTrip, occurrence } from "./trips.js";
+import { dateObject } from "./list-schedule.js";
 const $ = (s) => document.querySelector(s),
   main = $("main"),
   dialog = $("dialog");
 const key = "kitchen-shelf-v1";
+const shared = globalThis.homeHubKitchen;
 let db = prepare(JSON.parse(localStorage.getItem(key) || "null") || fresh());
 let storeFilter = "All stores";
 const storeNames = () => [
@@ -161,18 +164,7 @@ function render() {
       results();
     };
   } else {
-    $("#item").onkeydown = (e) => {
-      if (e.key === "Enter" && !e.isComposing) {
-        e.preventDefault();
-        $("#quick").requestSubmit();
-      }
-    };
-    $("#quick").onsubmit = async (e) => {
-      e.preventDefault();
-      const input = $("#item");
-      if (!input.value.trim()) return;
-      await add([input.value]);
-    };
+    bindQuickAdd();
   }
 }
 function results() {
@@ -225,6 +217,137 @@ function results() {
 }
 const row = (text, end, start = "") =>
   `<div class="row">${start}<span>${esc(text)}${warning(text)}</span>${end}</div>`;
+function bindQuickAdd() {
+  const input = $("#item");
+  const options = $("#suggestions");
+  let names = [];
+  let active = -1;
+  function close() {
+    options.hidden = true;
+    input.setAttribute("aria-expanded", "false");
+    input.removeAttribute("aria-activedescendant");
+    active = -1;
+  }
+  input.oninput = () => {
+    close();
+    names = suggestions(history(), input.value, list().items);
+    if (!names.length) return;
+    options.innerHTML = names.map((name, index) => {
+      const store = preferred(name);
+      return `<button type="button" role="option" id="suggestion-${index}" aria-selected="false"><span>${esc(name)}${warning(name)}</span>${store && store !== "Unassigned" ? `<small>${esc(store)}</small>` : ""}${icon("plus")}</button>`;
+    }).join("");
+    options.hidden = false;
+    input.setAttribute("aria-expanded", "true");
+  };
+  options.onclick = event => {
+    const option = event.target.closest("button");
+    if (option) add([names[Array.from(options.children).indexOf(option)]]);
+  };
+  input.onkeydown = event => {
+    if (event.isComposing) return;
+    if (event.key === "Escape") close();
+    if (!options.hidden && ["ArrowDown", "ArrowUp"].includes(event.key)) {
+      event.preventDefault();
+      active = event.key === "ArrowDown" ? Math.min(active + 1, names.length - 1) : Math.max(0, active - 1);
+      Array.from(options.children).forEach((option, i) => option.setAttribute("aria-selected", i === active));
+      input.setAttribute("aria-activedescendant", "suggestion-" + active);
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      if (active >= 0) add([names[active]]);
+      else $("#quick").requestSubmit();
+    }
+  };
+  $("#quick").onsubmit = event => {
+    event.preventDefault();
+    if (input.value.trim()) add([input.value]);
+  };
+  $(".quick-entry").onfocusout = event => {
+    if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close();
+  };
+  $(".quick-entry").onpointerdown = event => {
+    if (options.contains(event.target)) event.preventDefault();
+  };
+}
+// The hosted adapter stores list names and items. Keep its schedules on this device.
+const tripKey = list => key + "-schedule-" + list.id;
+function scheduleFor(list) {
+  if (!shared) return list.schedule;
+  try {
+    const trip = JSON.parse(localStorage.getItem(tripKey(list)) || "null");
+    return validTrip(trip) ? trip : null;
+  } catch {
+    return null;
+  }
+}
+function setSchedule(list, trip) {
+  if (shared) {
+    if (trip) localStorage.setItem(tripKey(list), JSON.stringify(trip));
+    else localStorage.removeItem(tripKey(list));
+  } else if (trip) list.schedule = trip;
+  else delete list.schedule;
+}
+function tripActions() {
+  const trip = scheduleFor(list());
+  if (!trip) return "";
+  if (trip.repeat === "once") return btn("finishTrip", "trash-2", "Finish & discard");
+  if (shared && occurrence(trip, today(), -1) > trip.current)
+    return btn("startTrip", "check", "Start trip");
+  return "";
+}
+function scheduleList() {
+  const current = list();
+  const original = scheduleFor(current);
+  modal("Schedule shopping", `<p>${esc(current.name)}</p><form id="schedule-list">
+    <label>Repeat<select name="repeat">${[["once","One time"],["weekly","Weekly"],["monthly","Monthly"]].map(([value,label]) =>
+      `<option value="${value}" ${original?.repeat === value ? "selected" : ""}>${label}</option>`).join("")}</select></label>
+    <label>Start date<input type="date" name="start" required value="${original?.start || today()}"></label>
+    <div id="trip-days"></div><p id="trip-help"></p>
+    ${shared ? "<p class='note'>This schedule stays on this device. Start trip resets the shared checkmarks when you’re ready.</p>" : ""}
+    <button class="primary wide">Save schedule</button>
+    ${original ? btn("removeSchedule","","Remove schedule","wide") : ""}</form>`);
+  const form = $("#schedule-list");
+  const repeat = form.elements.repeat;
+  const start = form.elements.start;
+  function showDays() {
+    const weekly = repeat.value === "weekly";
+    const once = repeat.value === "once";
+    const date = start.value ? dateObject(start.value) : new Date();
+    const chosen = original?.repeat === repeat.value ? original.days : [weekly ? date.getDay() : date.getDate()];
+    const days = weekly ? ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"] : Array.from({length:31},(_,i)=>i+1);
+    $("#trip-days").innerHTML = once ? "" : `<fieldset><legend>${weekly ? "Days of the week" : "Days of the month"}</legend>
+      <div class="day-choices">${days.map((day,i) => {
+        const value = weekly ? i : day;
+        return `<label><input type="checkbox" name="days" value="${value}" ${chosen.includes(value) ? "checked" : ""}><span>${day}</span></label>`;
+      }).join("")}</div></fieldset>`;
+    $("#trip-help").textContent = once ? "Use Finish & discard after shopping. You’ll confirm before deleting the list."
+      : (weekly ? "" : "Months without a selected date skip that day. ") +
+        (shared ? "Use Start trip when the next shopping day arrives." : "On each new shopping day, checked items return to the list.");
+  }
+  repeat.onchange = showDays;
+  start.onchange = () => { if (!original || original.repeat !== repeat.value) showDays(); };
+  showDays();
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const days = new FormData(form).getAll("days").map(Number);
+    const trip = { repeat:repeat.value, start:start.value, current:start.value, days, skip:[] };
+    if (!validTrip(trip)) return toast("Choose at least one shopping day.");
+    if (trip.repeat !== "once") trip.current = occurrence(trip, today(), -1) || trip.start;
+    setSchedule(current, trip);
+    if (shared || await save()) {
+      dialog.close();
+      render();
+      toast("Schedule saved");
+    }
+  };
+}
+function refreshSchedules() {
+  if (shared) return;
+  const day = today();
+  let changed = false;
+  for (const list of db.lists) if (refreshTrip(list, day)) changed = true;
+  if (changed) save();
+}
 function shopping() {
   let items = list().items;
   const visible = items.filter(
@@ -246,7 +369,9 @@ function shopping() {
       })
       .join("");
   return `<div class="between"><select aria-label="Current list" id="lists">${db.lists.map((l, i) => `<option value="${i}" ${i === db.active ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select>${small("rename", "pencil", "Rename list")}${db.lists.length > 1 ? small("deleteList", "trash-2", "Delete list") : ""}</div>
- <form id="quick"><input id="item" required autocomplete="off" placeholder="Add an item" aria-label="Add an item"><button class="primary">${icon("plus")}Add</button></form>
+ <div class="trip-bar">${btn("scheduleList","calendar-days",tripLabel(scheduleFor(list())))}${tripActions()}</div>
+ <div class="quick-entry"><form id="quick"><input id="item" required autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" placeholder="Add an item" aria-label="Add an item"><button class="primary">${icon("plus")}Add</button></form>
+ <div id="suggestions" role="listbox" aria-label="Suggested items" hidden></div></div>
  <div class="actions shopping-tools">${btn("shoppingImport","upload","Import list")}${btn("storeSetup","plus","Add store")}</div>
  <div class="filters stores">${["All stores", ...storeNames()].map((s, i) => btn("store:" + i, "", s, storeFilter === s ? "selected" : "")).join("")}</div>
  <div class="between"><b>${visible.filter((x) => !x.done).length} left</b>${btn("tab:2", "history", "Quick add")}</div>
@@ -571,6 +696,7 @@ document.onchange = async (e) => {
         prepare(next);
         localStorage.setItem(key, JSON.stringify(next));
         db = next;
+        refreshSchedules();
         dialog.close();
         render();
         toast("Backup restored");
@@ -671,14 +797,46 @@ document.onclick = async (e) => {
       save();
       break;
     }
+    case "scheduleList":
+      scheduleList();
+      break;
+    case "removeSchedule":
+      setSchedule(list(), null);
+      dialog.close();
+      if (shared) render();
+      else save();
+      break;
+    case "finishTrip":
+      if (confirm("Discard this one-time list and its items? Your item history stays available.")) {
+        const old = list();
+        db.lists.splice(db.active, 1);
+        if (!db.lists.length) db.lists.push({ name: "Groceries", items: [] });
+        db.active = 0;
+        storeFilter = "All stores";
+        if (await save()) setSchedule(old, null);
+      }
+      break;
+    case "startTrip":
+      if (confirm("Uncheck all items on this shared list for the new trip?")) {
+        const current = list();
+        current.items.forEach(item => item.done = false);
+        if (await save()) {
+          setSchedule(current, { ...scheduleFor(current), current: today() });
+          render();
+        }
+      }
+      break;
     case "deleteList":
       if (confirm("Delete this list and its items?")) {
+        const old = list();
         db.lists.splice(db.active, 1);
         db.active = 0;
-        save();
+        if (await save()) setSchedule(old, null);
       }
       break;
     case "clear":
+      if (scheduleFor(list())?.days?.length &&
+          !confirm("Remove checked items at the selected stores from future trips too?")) break;
       list().items = items.filter(
         (x) =>
           !x.done ||
@@ -783,5 +941,17 @@ window.addEventListener("storage", (e) => {
     toast("Updated in another tab");
   }
 });
+refreshSchedules();
 render();
+let lastDay = today();
+function checkShoppingDay() {
+  if (document.hidden) return;
+  if (today() === lastDay) return;
+  lastDay = today();
+  refreshSchedules();
+  if (tab === 1 && !dialog.open) $(".trip-bar").innerHTML =
+    btn("scheduleList","calendar-days",tripLabel(scheduleFor(list()))) + tripActions();
+}
+document.addEventListener("visibilitychange", checkShoppingDay);
+setInterval(checkShoppingDay, 60000);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js");

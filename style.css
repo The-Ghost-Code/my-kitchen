@@ -1056,3 +1056,23 @@ dialog .timing {
 .import-store { display: block; color: var(--muted, #486052); }
 .shopping-example { overflow: auto; padding: 12px; background: #edf3ea; border-radius: 8px; }
 #shopping-error:empty { display: none; }
+.trip-bar { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:12px; }
+.trip-bar button { background:var(--soft); border:0; overflow-wrap:anywhere; text-align:left; }
+.trip-bar [data-do="finishTrip"] { color:#983d24; background:#fff3e7; }
+.quick-entry { position:relative; }
+#quick { margin:12px 0; }
+#suggestions { position:absolute; z-index:2; top:100%; left:0; right:0; background:white; border:1px solid var(--line); border-radius:14px; box-shadow:0 8px 24px #203b3020; overflow:hidden; }
+#suggestions button { width:100%; border-radius:0; border:0; padding:10px 14px; text-align:left; justify-content:space-between; font-size:1rem; }
+#suggestions button + button { border-top:1px solid var(--line); }
+#suggestions span { flex:1; overflow-wrap:anywhere; }
+#suggestions small { color:#486052; max-width:36%; overflow-wrap:anywhere; }
+#suggestions [aria-selected="true"] { background:var(--soft); }
+#schedule-list fieldset { margin:16px 0; border:0; padding:0; min-width:0; }
+#schedule-list legend { font-weight:600; padding:0; margin-bottom:8px; }
+.day-choices { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:5px; }
+.day-choices label { position:relative; cursor:pointer; }
+.day-choices input { position:absolute; opacity:0; margin:0; width:100%; height:100%; pointer-events:none; }
+.day-choices span { display:grid; place-items:center; min-height:44px; border:1px solid var(--line); border-radius:10px; font-size:.88rem; }
+.day-choices input:checked + span { background:var(--green); color:white; }
+.day-choices input:focus-visible + span { outline:3px solid #c7783a; outline-offset:2px; }
+@media(max-width:390px){.day-choices { grid-template-columns:repeat(5,minmax(0,1fr)); }}
