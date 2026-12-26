@@ -72,3 +72,13 @@ In **Shopping list**, open **Import list** to upload a JSON file or paste JSON. 
 Only `item` is required on each row. Amounts are text, and a location needs a store name. Review the items before adding them to the current list. Selected new items with an unfamiliar store or branch add that option to the store menu.
 
 Use **Add store** to enter a store and optionally a branch, then choose it from an item’s store menu or use its filter. Target, Dollar Store and Home Depot are included. Typing an item and pressing **Add** or Enter adds it directly. **Quick add** opens searchable history. Items whose names and amounts match reuse saved spelling and the last store when adding from **All stores**. New amounts stay separate.
+
+## Schedule shopping
+
+Choose a list and tap **Schedule**. Pick **Weekly** for one or more weekdays, **Monthly** for dates such as the 1st and 15th, or **One time** for a single trip. Choose a start date and save. Tap the schedule again to change or remove it. Months that lack a selected date skip that date.
+
+Recurring lists keep the same items and stores. In standalone My Kitchen, checked items become available again on the next scheduled day. Removing an item also removes it from future trips. For a one-time list, **Finish & discard** asks for confirmation and keeps your history.
+
+In HomeHub, the schedule belongs to this device. On the next shopping day, use **Start trip** to reset the shared checkmarks. My Lists and My Kitchen use the same recurrence rules and maintain separate lists.
+
+Type a few letters for up to five suggestions from history and recipe ingredients. Tap one to add it, or use the arrow keys and Enter. **Add** and Enter without a highlighted suggestion use the typed text. Escape closes suggestions.

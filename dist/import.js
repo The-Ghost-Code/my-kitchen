@@ -79,6 +79,7 @@ export function extract(raw) {
 }
 import { validPlan } from "./planner.js";
 import { validStore } from "./shopping.js";
+import { validTrip } from "./trips.js";
 export function valid(d) {
   const string = (x) => typeof x === "string",
     strings = (x) => Array.isArray(x) && x.every(string);
@@ -98,6 +99,7 @@ export function valid(d) {
     d.lists.every(
       (l) =>
         string(l.name) &&
+        (l.schedule === undefined || validTrip(l.schedule)) &&
         Array.isArray(l.items) &&
         l.items.every((i) => string(i.name) && typeof i.done === "boolean"),
     ) &&

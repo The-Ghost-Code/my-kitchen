@@ -39,3 +39,9 @@ dist/portions.js derives a temporary recipe from the unchanged original. It pars
 ## Shopping imports and locations
 
 `shopping.js` validates the versioned JSON input before the app displays its review. Import opens the file locally and applies only selected rows to the current list. Custom stores are optional records in backups with a name and location. Existing item store strings remain valid. New branch labels use the store name and branch separated by a middle dot for grouping and filtering. Duplicate item checks normalize whitespace and case while preserving amount text and saved spelling.
+
+## Shopping schedules
+
+The date helpers and listDue in dist/list-schedule.js come from HomeHub's vendored My Lists v1 model. Keep these functions aligned with that source. trips.js uses the same repeat, start, days, end and skip semantics. Kitchen adds current to record the latest processed date. Standalone list schedules are optional in backups. At startup and on local day changes, a new occurrence resets checkmarks once. One-time completion requires explicit confirmation.
+
+HomeHub's hosted adapter persists shopping items and list names. The hosted schedule uses device storage keyed by list ID. Start trip submits shared checkmark changes through the existing adapter. My Lists personal checklists remain separate. Autocomplete uses the existing history and ingredient catalog, prioritizes prefix matches and excludes active items.
