@@ -900,6 +900,27 @@ label.time-limit {
 dialog .time-limit select {
   flex: 1;
 }
+.time-shortcuts {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.time-shortcuts button {
+  transition: none;
+  flex: 1;
+  padding: 6px;
+  font-size: .9rem;
+  color: var(--green);
+  background: var(--soft);
+  border: 0;
+}
+.time-shortcuts button[aria-pressed="true"] {
+  background: var(--green);
+  color: white;
+}
+@media (min-width: 761px) {
+  main .time-shortcuts { max-width: 430px; }
+}
 main:has(.grid) .filters {
   margin-bottom: 10px;
 }

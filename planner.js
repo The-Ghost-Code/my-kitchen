@@ -1,4 +1,4 @@
-import { matches, timePicker, duration } from "./discovery.js";
+import { matches, timePicker, timeShortcuts, bindTimePicker, duration } from "./discovery.js";
 import { allowed, portion, yieldInfo } from "./portions.js";
 // Keep dates in local calendar time, including across daylight saving changes.
 const key = (d) =>
@@ -141,21 +141,22 @@ export function planner({
   function choose(day) {
     modal(
       label(day, { weekday: "long", month: "short", day: "numeric" }),
-      `<label class="search"><input id="findMeal" type="search" placeholder="Search saved recipes" aria-label="Search saved recipes"></label>${timePicker(0)}<div id="choices"></div>`,
+      `<label class="search"><input id="findMeal" type="search" placeholder="Search saved recipes" aria-label="Search saved recipes"></label>${timePicker(0)}${timeShortcuts(0)}<div id="choices"></div>`,
     );
     const input = dialog.querySelector("#findMeal");
     const time = dialog.querySelector(".time-limit select");
-    time.onchange = input.oninput = () =>
+    input.oninput = () =>
       (dialog.querySelector("#choices").innerHTML =
         db.recipes
           .map((r, i) => ({ r, i }))
           .filter(({ r }) => matches(r, input.value, Number(time.value)))
-          .sort((a, b) => Number(!!b.r.fav) - Number(!!a.r.fav))
+          .sort((a, b) => Number(time.value) ? a.r.time - b.r.time : Number(!!b.r.fav) - Number(!!a.r.fav))
           .map(
             ({ r, i }) =>
               `<button class="preview" data-do="schedule:${i}:${day}">${preview(r)}${r.fav ? "♥" : ""}</button>`,
           )
           .join("") || "<p>No recipes found.</p>");
+    bindTimePicker(dialog, input.oninput);
     input.oninput();
   }
   function schedule(r, day, entry, target) {
