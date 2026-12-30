@@ -1,11 +1,11 @@
 import { fresh, flags, meals, methods, stores } from "./data.js";
-import { extract, valid } from "./import.js";
+import { chatPrompt, extract, valid } from "./import.js";
 import { planner, uid } from "./planner.js";
 import { guide, bindGuide } from "./guide.js";
 import { duplicate, matches, timePicker, duration } from "./discovery.js";
 import { prepare } from "./library.js";
 import { portion, yieldInfo, allowed } from "./portions.js";
-import { itemKey, storeLabel, validStore, shoppingExample, parseShopping } from "./shopping.js";
+import { itemKey, storeLabel, validStore, shoppingExample, parseShopping, quickCatalog } from "./shopping.js";
 import { today, tripLabel, refreshTrip, suggestions, validTrip, occurrence } from "./trips.js";
 import { dateObject } from "./list-schedule.js";
 const $ = (s) => document.querySelector(s),
@@ -70,14 +70,8 @@ const warning = (x) => {
 const note = () =>
   `<p class="note">Avoiding <b>${esc(db.avoid || "no saved terms")}</b>. Keyword checks can miss allergens. Verify labels, preparation and cross-contact.</p>`;
 const match = (s) => s.toLowerCase().includes(query.trim().toLowerCase());
-function history() {
-  const entries = new Map();
-  for (const name of [...db.history, ...db.recipes.flatMap(r => r.items)]) {
-    const key = itemKey(name);
-    if (!entries.has(key)) entries.set(key, name);
-  }
-  return [...entries.values()];
-}
+let catalog;
+const history = () => catalog.names;
 
 function toast(msg) {
   clearTimeout(timer);
@@ -137,6 +131,7 @@ function plan() {
   });
 }
 function render() {
+  catalog = quickCatalog(db);
   $("header").innerHTML =
     `<div class="bar"><div class="brand">${icon("chef-hat")}My Kitchen</div><nav>${[0, 3, 1, 2, 4].map((i) => btn("tab:" + i, ["book-open", "shopping-basket", "history", "calendar-days", "chef-hat"][i], ["Recipes", "Shopping list", "Item history", "Plan", "Cook"][i], i === tab ? "active" : "")).join("")}</nav>${small("settings", "settings", "Settings")}</div>`;
   main.innerHTML = `<div class="between top"><h1>${["My recipes", "Shopping list", "Item history", "Meal plan", "Cooking guide"][tab]}</h1><div class="actions">${tab === 0 ? btn("import", "upload", "Import") + btn("new", "plus", "Add recipe", "primary") : tab === 1 ? btn("list", "folder-plus", "New list", "primary") : tab === 3 ? btn("shopweek", "shopping-basket", "Shop week", "primary") : ""}</div></div>
@@ -233,7 +228,7 @@ function bindQuickAdd() {
     names = suggestions(history(), input.value, list().items);
     if (!names.length) return;
     options.innerHTML = names.map((name, index) => {
-      const store = preferred(name);
+      const store = preferred(name) || catalog.stores.get(itemKey(name));
       return `<button type="button" role="option" id="suggestion-${index}" aria-selected="false"><span>${esc(name)}${warning(name)}</span>${store && store !== "Unassigned" ? `<small>${esc(store)}</small>` : ""}${icon("plus")}</button>`;
     }).join("");
     options.hidden = false;
@@ -394,7 +389,8 @@ function rememberStore(item) {
 }
 async function add(names) {
   let count = 0;
-  const savedNames = new Map(history().map(name => [itemKey(name), name]));
+  const savedNames = new Map(db.history.map(name => [itemKey(name), name]));
+  const knownProducts = new Set(history().map(itemKey));
   for (const entry of names) {
     const typed = (typeof entry === "string" ? entry : entry.name).trim();
     const match = itemKey(typed);
@@ -409,11 +405,11 @@ async function add(names) {
         done: false,
         store:
           (entry.destination ? registerStore(entry.destination) : null) ||
-          (storeFilter === "All stores" ? preferred(name) || "Unassigned" : storeFilter),
+          (storeFilter === "All stores" ? preferred(name) || catalog.stores.get(match) || "Unassigned" : storeFilter),
       });
       count++;
       rememberStore(list().items.at(-1));
-      if (!savedNames.has(match)) {
+      if (!savedNames.has(match) && !knownProducts.has(match)) {
         db.history.unshift(name);
         savedNames.set(match, name);
       }
@@ -645,10 +641,14 @@ function editor(r = {}, i = -1, importing = false) {
 function importBox() {
   modal(
     "Import recipes",
-    `<p>Paste a ChatGPT recipe or choose a text file or extracted conversations JSON file. Files stay on this device.</p>
- <label>Recipe text<textarea id="paste" rows="8" placeholder="Recipe title&#10;Ingredients&#10;1 cup white rice&#10;Directions&#10;Cook rice…"></textarea></label>
- <label>Or choose a file<input type="file" id="file" accept=".json,.txt,.md"></label>
- <p id="feedback" role="alert"></p>${btn("parse", "search", "Find recipes", "primary wide")}`,
+    `<p>Copy the final recipe in ChatGPT, then paste it here. ${shared ? "Saving adds it to your shared HomeHub Kitchen." : "Recipes save to this device."}</p>
+ <label>Recipe text<textarea id="paste" rows="6" placeholder="Recipe title&#10;Ingredients&#10;1 cup white rice&#10;Directions&#10;Cook rice…"></textarea></label>
+ <p id="feedback" role="alert"></p>${btn("parse", "search", "Find recipes", "primary wide")}
+ <details><summary>Get a recipe from ChatGPT</summary>
+ <p>Copy this prompt into your recipe chat. Copy the reply and paste it above.</p>
+ ${btn("copyPrompt",null,"Copy ChatGPT prompt","wide")}
+ <textarea id="chat-prompt" readonly rows="6" aria-label="ChatGPT prompt">${esc(chatPrompt)}</textarea></details>
+ <label>Or choose a file<input type="file" id="file" accept=".json,.txt,.md"></label>`,
   );
 }
 function review() {
@@ -886,6 +886,18 @@ document.onclick = async (e) => {
       queue = [];
       importBox();
       break;
+    case "copyPrompt": {
+      const prompt = $("#chat-prompt");
+      try {
+        await navigator.clipboard.writeText(chatPrompt);
+        toast("Prompt copied");
+      } catch {
+        prompt.focus();
+        prompt.select();
+        toast("Use Copy on the selected text");
+      }
+      break;
+    }
     case "parse": {
       const file = $("#file").files[0],
         status = $("#feedback");
