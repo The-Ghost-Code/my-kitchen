@@ -1,5 +1,27 @@
 const { test, expect } = require("@playwright/test");
 const button = (page, name) => page.getByRole("button", { name, exact: true });
+test("quick add uses product names and retains recipe quantities", async ({ page }, info) => {
+  const field = page.getByLabel("Add an item");
+  await field.fill("sharp cheddar");
+  const options = page.getByRole("option", { name: "Sharp Cheddar Cheese", exact: true });
+  await expect(options).toHaveCount(1);
+  await options.click();
+  await field.fill("2% milk");
+  await page.getByRole("option", { name: "2% Milk", exact: true }).click();
+  await expect(page.locator(".grocery")).toHaveCount(2);
+  await button(page, "Quick add").click();
+  await page.getByLabel("Search", { exact: true }).fill("cheddar");
+  await expect(button(page, "Add Sharp Cheddar Cheese")).toHaveCount(1);
+  await expect(page.locator("main .row").filter({hasText:/cups?|\boz\b/i})).toHaveCount(0);
+  await page.screenshot({path:"qa-products-"+info.project.name+".png"});
+  await button(page, "Recipes").click();
+  await page.getByLabel("Search", { exact: true }).fill("pretzel cheese sauce");
+  await page.locator(".card").click();
+  await expect(page.locator("#amounts")).toContainText("12 oz sharp cheddar");
+  await button(page, "Add selected to Groceries").click();
+  await button(page, "Shopping list").click();
+  await expect(page.getByLabel("Store for 12 oz sharp cheddar, freshly shredded")).toBeVisible();
+});
 test.beforeEach(async ({ page }) => {
   page.on("pageerror", err => { throw err; });
   await page.goto("/");

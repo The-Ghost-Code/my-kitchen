@@ -1,3 +1,19 @@
+import { meals, methods } from "./data.js";
+
+export const chatPrompt = `Turn the final recipe we agreed on into plain text for My Kitchen. Return only the recipe in this exact format. Preserve brands, quantities and substitutions. Include prep, cooking, resting and chilling in the total minutes. Keep the directions detailed, including temperatures and doneness. Flag uncertain ingredients in Notes. Never claim allergy safety. If information is missing, say so in Notes. Separate multiple recipes with a line containing ---.
+
+Recipe: [name]
+Meal: [Dinner, Lunch, Breakfast, Snack, Dessert, Side, Sauce or Other]
+Method: [Stovetop, Traeger, Oven, No cook, Microwave, Sous vide or Other]
+Yield: [number of servings or amount made, e.g. 12 muffins]
+Total time: [number] minutes
+Ingredients
+[one ingredient per line, with quantity]
+Directions
+[one step per line]
+Notes:
+[substitutions and family notes]`;
+
 const clean = (s) =>
   s
     .replace(/[*_#`]/g, "")
@@ -17,15 +33,17 @@ export function parse(text) {
     if (!heading) continue;
     const prior = lines.slice(start, i);
     const title =
+      prior.find(l => /^recipe\s*:/i.test(l)) ||
       prior
         .reverse()
         .find(
           (l) =>
-            !/(serves|servings|time|minutes|yield|^prep|^cook:|^---)/i.test(l),
+            !/(serves|servings|time|minutes|yield|^prep|^cook:|^---|^meal:|^method:|^makes\b)/i.test(l),
         ) || "";
     const meta = prior.join(" ");
     let items = heading[1] ? [heading[1]] : [],
-      steps = [];
+      steps = [],
+      notes = [];
     let mode = "items",
       j = i + 1;
     for (; j < lines.length; j++) {
@@ -39,19 +57,29 @@ export function parse(text) {
         mode = "steps";
         const tail = line.split(":").slice(1).join(":").trim();
         if (tail) steps.push(tail);
-      } else if (/^(---|notes:|tips:|nutrition:)/i.test(line)) break;
+      } else if (/^(notes|tips)\s*:?$/i.test(line)) mode = "notes";
+      else if (/^(notes|tips)\s*:/i.test(line)) {
+        mode = "notes";
+        notes.push(line.slice(line.indexOf(":") + 1).trim());
+      } else if (/^(---|nutrition:)/i.test(line)) break;
+      else if (mode === "notes") notes.push(line);
       else if (mode === "steps") steps.push(line);
       else if (!line.endsWith(":")) items.push(line);
     }
     if (j < lines.length && /ingredients?/i.test(lines[j]) && steps.length)
       steps.pop();
+    const value = label => prior.find(line => line.toLowerCase().startsWith(label+":"))?.split(":").slice(1).join(":").trim();
+    const category = (options, label) => options.find(x => x.toLowerCase() === value(label)?.toLowerCase());
     if (items.length)
       found.push({
         title: title.replace(/^recipe\s*:/i, "").trim(),
         items,
         steps: steps.join("\n"),
-        time: meta.match(/(\d+)\s*min/i)?.[1] || "",
-        serves: meta.match(/(?:serves|servings)\D*(\d+)/i)?.[1] || "",
+        time: (value("total time") || meta).match(/(\d+)\s*min/i)?.[1] || "",
+        serves: value("yield") || meta.match(/(?:serves|servings)\D*(\d+)/i)?.[1] || "",
+        meal: category(meals, "meal"),
+        method: category(methods, "method"),
+        familyNotes: notes.join("\n"),
       });
     start = j - 1;
   }

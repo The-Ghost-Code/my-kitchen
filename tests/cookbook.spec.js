@@ -73,6 +73,29 @@ test("catalog has shopping lists, durations, yields and distinct entries", async
   });
   expect(failures).toEqual([]);
 });
+test("phone recipe format retains metadata and notes across a multi-recipe import", async ({page:p},info) => {
+  await p.getByText("Import",{exact:true}).click();
+  await p.getByText("Get a recipe from ChatGPT").click();
+  await expect(p.locator("#chat-prompt")).toHaveValue(/Total time/);
+  await p.screenshot({path:"qa-chat-"+info.project.name+".png"});
+  const recipe = "Recipe: Potato filling\nMeal: Dinner\nMethod: Stovetop\nYield: 30–40 pieces\nTotal time: 45 minutes\nIngredients\n1 cup potatoes\nDirections\nMash the potatoes.\nNotes:\nServe warm.";
+  const sauce = "Recipe: Lemon sauce\nMeal: Sauce\nMethod: No cook\nYield: 4\nTotal time: 5 minutes\nIngredients\n1 lemon\nDirections\nSqueeze lemon.";
+  await p.locator("#paste").fill(recipe+"\n---\n"+sauce);
+  await p.getByText("Find recipes").click();
+  await expect(p.locator("dialog .row")).toHaveCount(2);
+  await p.getByText("Review",{exact:true}).first().click();
+  await expect(p.locator("[name=serves]")).toHaveValue("30–40 pieces");
+  await expect(p.locator("[name=familyNotes]")).toHaveValue("Serve warm.");
+  await expect(p.locator("[name=steps]")).toHaveValue("Mash the potatoes.");
+  await p.getByText("Save recipe").click();
+  await p.getByText("Review",{exact:true}).click();
+  await expect(p.locator("[name=meal]")).toHaveValue("Sauce");
+  await expect(p.locator("[name=method]")).toHaveValue("No cook");
+  await p.getByText("Save recipe").click();
+  await p.reload();
+  await expect(p.getByText("Lemon sauce",{exact:true})).toBeVisible();
+  await expect(p.getByText("Potato filling",{exact:true})).toBeVisible();
+});
 test("imports skip exact repeats and unknown times stay out of quick meals", async ({
   page: p,
 }) => {

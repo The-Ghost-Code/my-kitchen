@@ -18,3 +18,5 @@ Use .agents/skills/kitchen-inbox/SKILL.md whenever recipes arrive. Compare archi
 - Derive servings from the original recipe each time. Preserve plan-specific target yields and checkbox choices. Check a two-cake lava batch, timing, measurements, print, shopping and old plan records when changing portion logic.
 - Keep shopping imports local and require item review. Preserve store names and optional branch labels in backups. Test direct add, history reuse, custom stores and import before publishing shopping changes.
 - Keep shopping recurrence aligned with My Lists in HomeHub's shared/vendor/lists-v1/model.js. Test multiple days, missed dates, one-time disposal, store retention and optional autocomplete. Preserve the shared adapter's list IDs and device-specific schedule behavior.
+- Derive Quick add and autocomplete product names from history and recipe ingredients. Preserve percentages, brands and original quantities on recipe, import and shopping records.
+- Keep ChatGPT paste imports local until review. Test meal, method, yield, time, notes and multi-recipe imports. Keep private recipes in the ignored inbox or the signed-in household.

@@ -71,6 +71,10 @@ In **Shopping list**, open **Import list** to upload a JSON file or paste JSON. 
 
 Only `item` is required on each row. Amounts are text, and a location needs a store name. Review the items before adding them to the current list. Selected new items with an unfamiliar store or branch add that option to the store menu.
 
+## Bring a recipe from ChatGPT
+
+In Recipes → Import, expand **Get a recipe from ChatGPT** and copy the prompt. Paste it in your chat, copy the reply, then paste it into Recipe text. Choose **Find recipes**, review each draft and save. Use the signed-in HomeHub Kitchen for household sharing. Standalone My Kitchen saves to the current device.
+
 Use **Add store** to enter a store and optionally a branch, then choose it from an item’s store menu or use its filter. Target, Dollar Store and Home Depot are included. Typing an item and pressing **Add** or Enter adds it directly. **Quick add** opens searchable history. Items whose names and amounts match reuse saved spelling and the last store when adding from **All stores**. New amounts stay separate.
 
 ## Schedule shopping
@@ -82,3 +86,5 @@ Recurring lists keep the same items and stores. In standalone My Kitchen, checke
 In HomeHub, the schedule belongs to this device. On the next shopping day, use **Start trip** to reset the shared checkmarks. My Lists and My Kitchen use the same recurrence rules and maintain separate lists.
 
 Type a few letters for up to five suggestions from history and recipe ingredients. Tap one to add it, or use the arrow keys and Enter. **Add** and Enter without a highlighted suggestion use the typed text. Escape closes suggestions.
+
+Quick add and autocomplete show product names such as Sharp Cheddar Cheese and 2% Milk. Shopping from a recipe or importing a list preserves the amounts supplied. Existing lists and recipe instructions retain their original wording.

@@ -45,3 +45,7 @@ dist/portions.js derives a temporary recipe from the unchanged original. It pars
 The date helpers and listDue in dist/list-schedule.js come from HomeHub's vendored My Lists v1 model. Keep these functions aligned with that source. trips.js uses the same repeat, start, days, end and skip semantics. Kitchen adds current to record the latest processed date. Standalone list schedules are optional in backups. At startup and on local day changes, a new occurrence resets checkmarks once. One-time completion requires explicit confirmation.
 
 HomeHub's hosted adapter persists shopping items and list names. The hosted schedule uses device storage keyed by list ID. Start trip submits shared checkmark changes through the existing adapter. My Lists personal checklists remain separate. Autocomplete uses the existing history and ingredient catalog, prioritizes prefix matches and excludes active items.
+
+The quick catalog in shopping.js derives deduplicated product names from raw history and recipe items at render time. It uses a saved store for the product or falls back to the original measured entry's store. Quantity cleanup applies only to suggestions and the Quick add browser. Free-text ingredient parsing is approximate.
+
+The ChatGPT prompt in import.js produces plain text with explicit metadata and separate notes. A line of three hyphens separates recipes. The shared Kitchen accepts the relative query ?tab=recipes&import=1 to open the review workflow. Only the saved recipe is sent through the existing adapter. Raw pasted text stays in the browser.
