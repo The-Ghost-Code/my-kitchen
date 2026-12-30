@@ -1,5 +1,5 @@
-import { fresh, flags, meals, methods, stores } from "./data.js";
-import { chatPrompt, extract, valid } from "./import.js";
+import { fresh, flags, meals, methods, stores, defaultAvoid } from "./data.js";
+import { recipePrompt, extract, valid } from "./import.js";
 import { planner, uid } from "./planner.js";
 import { guide, bindGuide } from "./guide.js";
 import { duplicate, matches, timePicker, timeShortcuts, bindTimePicker, duration } from "./discovery.js";
@@ -134,7 +134,7 @@ function render() {
   catalog = quickCatalog(db);
   $("header").innerHTML =
     `<div class="bar"><div class="brand">${icon("chef-hat")}My Kitchen</div><nav>${[0, 3, 1, 2, 4].map((i) => btn("tab:" + i, ["book-open", "shopping-basket", "history", "calendar-days", "chef-hat"][i], ["Recipes", "Shopping list", "Item history", "Plan", "Cook"][i], i === tab ? "active" : "")).join("")}</nav>${small("settings", "settings", "Settings")}</div>`;
-  main.innerHTML = `<div class="between top"><h1>${["My recipes", "Shopping list", "Item history", "Meal plan", "Cooking guide"][tab]}</h1><div class="actions">${tab === 0 ? btn("import", "upload", "Import") + btn("new", "plus", "Add recipe", "primary") : tab === 1 ? btn("list", "folder-plus", "New list", "primary") : tab === 3 ? btn("shopweek", "shopping-basket", "Shop week", "primary") : ""}</div></div>
+  main.innerHTML = `<div class="between top"><h1>${["My recipes", "Shopping list", "Item history", "Meal plan", "Cooking guide"][tab]}</h1><div class="actions">${tab === 0 ? btn("prompt", "chef-hat", "AI prompt") + btn("import", "upload", "Import") + btn("new", "plus", "Add recipe", "primary") : tab === 1 ? btn("list", "folder-plus", "New list", "primary") : tab === 3 ? btn("shopweek", "shopping-basket", "Shop week", "primary") : ""}</div></div>
  ${
    tab === 3
      ? plan().view()
@@ -638,6 +638,38 @@ function editor(r = {}, i = -1, importing = false) {
     }
   };
 }
+function promptFields() {
+  const avoid = db.avoid.trim() || defaultAvoid;
+  return `<div class="prompt-fields">
+    <label>What do you want to make?<input id="dish" placeholder="e.g. ravioli" maxlength="300" autocomplete="off"></label>
+    <label>Ingredients to avoid<textarea id="prompt-avoid" rows="2">${esc(avoid)}</textarea></label>
+    <small>${db.avoid.trim() ? "From Kitchen Settings" : "Suggested starting list"} · Changes here apply to this prompt only.</small>
+    <label>Extra requests (optional)<input id="prompt-extra" placeholder="e.g. no ricotta, ready in 30 minutes" maxlength="500"></label>
+    ${btn("copyPrompt",null,"Copy ChatGPT prompt","primary wide")}
+    <output id="prompt-status" role="status"></output>
+    <details><summary>Preview prompt</summary>
+    <textarea id="chat-prompt" readonly rows="8" aria-label="ChatGPT prompt"></textarea></details>
+  </div>`;
+}
+function bindPrompt() {
+  const update = () => {
+    $("#prompt-status").textContent = "";
+    $("#chat-prompt").value = recipePrompt({
+      dish: $("#dish").value,
+      avoid: $("#prompt-avoid").value,
+      extra: $("#prompt-extra").value,
+    });
+  };
+  $(".prompt-fields").oninput = update;
+  update();
+}
+function promptBuilder() {
+  modal("Recipe prompt", `${promptFields()}
+    <p>Paste the prompt into ChatGPT or another AI. Copy its reply, then return here to import it.</p>
+    ${btn("import","upload","Import recipe","wide")}`);
+  bindPrompt();
+  $("#dish").focus();
+}
 function importBox() {
   modal(
     "Import recipes",
@@ -645,11 +677,10 @@ function importBox() {
  <label>Recipe text<textarea id="paste" rows="6" placeholder="Recipe title&#10;Ingredients&#10;1 cup white rice&#10;Directions&#10;Cook rice…"></textarea></label>
  <p id="feedback" role="alert"></p>${btn("parse", "search", "Find recipes", "primary wide")}
  <details><summary>Get a recipe from ChatGPT</summary>
- <p>Copy this prompt into your recipe chat. Copy the reply and paste it above.</p>
- ${btn("copyPrompt",null,"Copy ChatGPT prompt","wide")}
- <textarea id="chat-prompt" readonly rows="6" aria-label="ChatGPT prompt">${esc(chatPrompt)}</textarea></details>
+ ${promptFields()}</details>
  <label>Or choose a file<input type="file" id="file" accept=".json,.txt,.md"></label>`,
   );
+  bindPrompt();
 }
 function review() {
   modal(
@@ -882,19 +913,24 @@ document.onclick = async (e) => {
       setTimeout(() => URL.revokeObjectURL(link.href), 30000);
       break;
     }
+    case "prompt":
+      promptBuilder();
+      break;
     case "import":
       queue = [];
       importBox();
       break;
     case "copyPrompt": {
       const prompt = $("#chat-prompt");
+      const feedback = $("#prompt-status");
       try {
-        await navigator.clipboard.writeText(chatPrompt);
-        toast("Prompt copied");
+        await navigator.clipboard.writeText(prompt.value);
+        feedback.textContent = "Copied. Paste it into your chat.";
       } catch {
+        prompt.closest("details").open = true;
         prompt.focus();
         prompt.select();
-        toast("Use Copy on the selected text");
+        feedback.textContent = "Use Copy on the selected text.";
       }
       break;
     }

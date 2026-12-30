@@ -94,6 +94,43 @@ test("catalog has shopping lists, durations, yields and distinct entries", async
   });
   expect(failures).toEqual([]);
 });
+test("personalized prompt uses saved restrictions and copies a local draft", async ({page:p},info) => {
+  const click = name => p.getByRole("button",{name,exact:true}).click();
+  await click("Settings");
+  await p.locator("#avoid").fill("Corn, Soy, Nuts, Wheat, Sesame");
+  await click("Save preferences");
+  await click("AI prompt");
+  await p.getByLabel("What do you want to make?").fill("ravioli");
+  await expect(p.locator("#prompt-avoid")).toHaveValue("Corn, Soy, Nuts, Wheat, Sesame");
+  await p.locator("#prompt-avoid").fill("Corn, Soy, Nuts, Wheat, Sesame, egg");
+  await p.locator("#prompt-extra").fill("No ricotta, 30 minutes");
+  await p.evaluate(() => Object.defineProperty(navigator,"clipboard",{
+    configurable:true, value:{writeText:async text => {window.copiedPrompt=text;}}
+  }));
+  await click("Copy ChatGPT prompt");
+  await expect(p.locator("#prompt-status")).toContainText("Copied");
+  const prompt = await p.evaluate(()=>window.copiedPrompt);
+  expect(prompt).toContain("Create a recipe for ravioli.");
+  expect(prompt).toContain("Corn, Soy, Nuts, Wheat, Sesame, egg");
+  expect(prompt).toContain("No ricotta, 30 minutes");
+  expect(prompt).toContain("Ingredients\n");
+  expect(prompt).toContain("Directions\n");
+  expect(prompt).toContain("Total time:");
+  await p.screenshot({path:"qa-prompt-"+info.project.name+".png"});
+  for (const width of [320,390,768,1280]) {
+    await p.setViewportSize({width,height:800});
+    expect(await p.locator("dialog").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  }
+  await click("Import recipe");
+  await p.locator("#paste").fill("Recipe: Potato pockets\nMeal: Dinner\nMethod: Stovetop\nYield: 4\nTotal time: 30 minutes\nIngredients\n2 potatoes\nDirections\nBoil until tender.\nNotes:\nServe warm.");
+  await click("Find recipes");
+  await click("Review");
+  await expect(p.locator("[name=familyNotes]")).toHaveValue("Serve warm.");
+  await click("Save recipe");
+  await expect(p.getByText("Potato pockets",{exact:true})).toBeVisible();
+  await click("Settings");
+  await expect(p.locator("#avoid")).toHaveValue("Corn, Soy, Nuts, Wheat, Sesame");
+});
 test("phone recipe format retains metadata and notes across a multi-recipe import", async ({page:p},info) => {
   await p.getByText("Import",{exact:true}).click();
   await p.getByText("Get a recipe from ChatGPT").click();

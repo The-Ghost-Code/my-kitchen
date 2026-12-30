@@ -75,7 +75,9 @@ Only `item` is required on each row. Amounts are text, and a location needs a st
 
 ## Bring a recipe from ChatGPT
 
-In Recipes → Import, expand **Get a recipe from ChatGPT** and copy the prompt. Paste it in your chat, copy the reply, then paste it into Recipe text. Choose **Find recipes**, review each draft and save. Use the signed-in HomeHub Kitchen for household sharing. Standalone My Kitchen saves to the current device.
+Open **Recipes → AI prompt** and enter a dish. Review the ingredients to avoid, add any extra requests and tap **Copy ChatGPT prompt**. The builder also works with other AI assistants. Paste the prompt in your chat and copy the reply. Return to **Import recipe**, paste the reply into Recipe text and choose **Find recipes**. Review each draft and save.
+
+The prompt uses your Kitchen Settings avoidance list. An empty list starts with suggested household restrictions. Changes in the builder apply to this prompt only. The default request is for two adults and two young children. Specify a different yield or cooking time in Extra requests. To format a recipe already discussed in a chat, leave the dish blank. Use signed-in HomeHub Kitchen for household sharing. Standalone My Kitchen saves to the current device.
 
 Use **Add store** to enter a store and optionally a branch, then choose it from an item’s store menu or use its filter. Target, Dollar Store and Home Depot are included. Typing an item and pressing **Add** or Enter adds it directly. **Quick add** opens searchable history. Items whose names and amounts match reuse saved spelling and the last store when adding from **All stores**. New amounts stay separate.
 

@@ -84,13 +84,14 @@ export const recipes = [
     photo
   ],
 }));
+export const defaultAvoid = "Corn, Soy, Nuts, Wheat";
 export const fresh = () => ({
   recipes,
   lists: [{ name: "Groceries", items: [] }],
   active: 0,
   history: [],
   preferences: {},
-  avoid: "Corn, Soy, Nuts, Wheat",
+  avoid: defaultAvoid,
 });
 const aliases = {
   corn: "corn|cornstarch|maize|cornmeal|popcorn",

@@ -51,3 +51,5 @@ The quick catalog in shopping.js derives deduplicated product names from raw his
 The ChatGPT prompt in import.js produces plain text with explicit metadata and separate notes. A line of three hyphens separates recipes. The shared Kitchen accepts the relative query ?tab=recipes&import=1 to open the review workflow. Only the saved recipe is sent through the existing adapter. Raw pasted text stays in the browser.
 
 The shared time picker in discovery.js uses positive minute limits, zero for any time and two range options for 31–60 and over 60 minutes. Recipes and the meal planner sort timed results from shortest to longest and exclude unknown durations when filtering.
+
+The recipe prompt builder uses the same fields in Recipes and Import. The pure recipePrompt function in import.js creates a plain-text request from the dish, current avoidance terms and optional notes. The draft lives in the dialog and uses the clipboard only on an explicit copy action. Settings and shared records are unaffected by temporary edits. The app makes no AI requests. A pasted reply follows the regular review and save workflow.

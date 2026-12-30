@@ -512,6 +512,42 @@ main:not(:has(.grid)) {
 label.search {
   display: flex;
 }
+.prompt-fields label {
+  margin: 16px 0 0;
+}
+.prompt-fields small {
+  display: block;
+  margin-top: 6px;
+  color: #486052;
+  font-size: .875rem;
+}
+.prompt-fields textarea {
+  resize: vertical;
+}
+.prompt-fields output:not(:empty) {
+  display: block;
+  color: var(--green);
+  font-size: .9rem;
+  margin: -8px 0 12px;
+}
+.prompt-fields details textarea {
+  margin-top: 8px;
+}
+@media (max-width: 580px) {
+  .top:has([data-do="prompt"]) .actions button {
+    padding: 0 6px;
+    gap: 5px;
+    white-space: nowrap;
+  }
+  .top:has([data-do="prompt"]) .actions svg {
+    width: 17px;
+  }
+}
+@media (max-width: 365px) {
+  .top:has([data-do="prompt"]) .actions svg {
+    display: none;
+  }
+}
 .search input {
   margin: 0;
 }
