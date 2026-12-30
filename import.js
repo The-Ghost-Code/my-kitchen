@@ -1,6 +1,20 @@
 import { meals, methods } from "./data.js";
 
-export const chatPrompt = `Turn the final recipe we agreed on into plain text for My Kitchen. Return only the recipe in this exact format. Preserve brands, quantities and substitutions. Include prep, cooking, resting and chilling in the total minutes. Keep the directions detailed, including temperatures and doneness. Flag uncertain ingredients in Notes. Never claim allergy safety. If information is missing, say so in Notes. Separate multiple recipes with a line containing ---.
+export function recipePrompt({ dish, avoid, extra = "" }) {
+  const request = dish.trim()
+    ? "Create a recipe for " + dish.trim() + "."
+    : "Format the final recipe from this conversation for My Kitchen.";
+  const restrictions = avoid.trim()
+    ? "Avoid these ingredients and their derivatives throughout the recipe, including sauces, seasonings and toppings: " + avoid.trim() + "."
+    : "Ask about allergies before suggesting ingredients.";
+  return `${request}
+
+${restrictions}
+Treat these restrictions as mandatory. Check for hidden sources in packaged foods. Flag labels and cross-contact risks for me to verify. Never claim a recipe or brand is allergy-safe. If a requested ingredient conflicts, offer a suitable substitution and explain it in Notes.
+
+Plan for two adults and two young children unless I specify a different yield. Favor mild flavors, modest dairy, homemade sauces and simple ingredients. Offer stronger seasoning separately. Use white rice, rice noodles or chickpea pasta when appropriate. I cook on the stovetop and a Traeger. Use US measures and give exact shopping quantities. Include any dough, filling or sauce needed to make the whole dish.
+${extra.trim() ? "Additional requests: " + extra.trim() + "\n" : ""}
+Return only plain text in this exact My Kitchen format. Use a single number for total elapsed minutes, including prep, cooking, resting and chilling. Give detailed steps with temperatures, timing and how to tell when the food is done. Include any substitutions and label checks in Notes. Separate multiple recipes with a line containing ---.
 
 Recipe: [name]
 Meal: [Dinner, Lunch, Breakfast, Snack, Dessert, Side, Sauce or Other]
@@ -13,6 +27,7 @@ Directions
 [one step per line]
 Notes:
 [substitutions and family notes]`;
+}
 
 const clean = (s) =>
   s
