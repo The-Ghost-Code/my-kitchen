@@ -2,6 +2,27 @@ const { test, expect } = require("@playwright/test");
 test.beforeEach(async ({ page }) => {
   await page.goto("/");
 });
+test("duration ranges work with search and meal planning", async ({page:p},info) => {
+  const select = name => p.getByRole("button",{name,exact:true}).click();
+  await p.getByLabel("Search",{exact:true}).fill("chicken");
+  await select("Up to 30 min");
+  const times = async () => p.locator("article .meta").allTextContents();
+  expect((await times()).every(x=>/^\d+ min/.test(x)&&parseInt(x)<=30)).toBe(true);
+  await select("31–60 min");
+  await expect(p.locator("article").first()).toBeVisible();
+  await p.screenshot({path:"qa-duration-"+info.project.name+".png"});
+  await select("Over 1 hour");
+  await expect(p.locator("article").first()).toBeVisible();
+  expect((await times()).every(x=>x.includes("hr"))).toBe(true);
+  await select("Over 1 hour");
+  await expect(p.getByLabel("Maximum total time")).toHaveValue("0");
+  await select("Plan");
+  await p.getByText("Add meal").first().click();
+  await select("Over 1 hour");
+  await expect(p.locator("#choices")).toContainText("Traeger Smoked Citrus Braised Pork");
+  await select("Up to 30 min");
+  await expect(p.locator("#choices")).not.toContainText("Traeger Smoked Citrus Braised Pork");
+});
 test("library coverage and time search", async ({ page: p }, info) => {
   const cards = p.locator("article");
   await p.getByRole("button", { name: "Inbox", exact: true }).click();

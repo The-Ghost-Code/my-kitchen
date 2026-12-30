@@ -20,3 +20,4 @@ Use .agents/skills/kitchen-inbox/SKILL.md whenever recipes arrive. Compare archi
 - Keep shopping recurrence aligned with My Lists in HomeHub's shared/vendor/lists-v1/model.js. Test multiple days, missed dates, one-time disposal, store retention and optional autocomplete. Preserve the shared adapter's list IDs and device-specific schedule behavior.
 - Derive Quick add and autocomplete product names from history and recipe ingredients. Preserve percentages, brands and original quantities on recipe, import and shopping records.
 - Keep ChatGPT paste imports local until review. Test meal, method, yield, time, notes and multi-recipe imports. Keep private recipes in the ignored inbox or the signed-in household.
+- Use the same elapsed-time ranges in Recipes and Plan. Test boundaries at 30 and 60 minutes, custom limits and unknown times.

@@ -41,6 +41,8 @@ Use Node 24. Run npm ci, npx playwright install chromium webkit, then npm test. 
 
 ## Find something quick
 
+Tap **Up to 30 min**, **31–60 min** or **Over 1 hour** in Recipes or the meal planner. Tap the selected range again to show all times. Use Total time for a specific maximum. The estimates include prep and required waits.
+
 Search by any combination of title and ingredient words. Select Total time for a maximum elapsed time and fastest-first results. Use Dinner to exclude dips and sides. The planner also offers a maximum when adding a meal. Recipes without a time are excluded when a limit is set. Times are planning estimates beginning with the listed ingredients, including prepared components and thawed meat where indicated.
 
 Inbox shows the 63 family recipes in the first intake. New ideas shows six additional suggestions. Start with Ginger Lime Turkey Rice Noodles for a quick dinner. Use the linked component recipe for homemade sauce, butter or pulled pork when you need to make it from scratch. Review substitutions and ingredient labels. The original bread-flour pretzel recipe contains wheat.

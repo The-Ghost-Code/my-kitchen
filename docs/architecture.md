@@ -49,3 +49,5 @@ HomeHub's hosted adapter persists shopping items and list names. The hosted sche
 The quick catalog in shopping.js derives deduplicated product names from raw history and recipe items at render time. It uses a saved store for the product or falls back to the original measured entry's store. Quantity cleanup applies only to suggestions and the Quick add browser. Free-text ingredient parsing is approximate.
 
 The ChatGPT prompt in import.js produces plain text with explicit metadata and separate notes. A line of three hyphens separates recipes. The shared Kitchen accepts the relative query ?tab=recipes&import=1 to open the review workflow. Only the saved recipe is sent through the existing adapter. Raw pasted text stays in the browser.
+
+The shared time picker in discovery.js uses positive minute limits, zero for any time and two range options for 31–60 and over 60 minutes. Recipes and the meal planner sort timed results from shortest to longest and exclude unknown durations when filtering.

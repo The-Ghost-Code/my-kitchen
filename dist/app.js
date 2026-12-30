@@ -2,7 +2,7 @@ import { fresh, flags, meals, methods, stores } from "./data.js";
 import { chatPrompt, extract, valid } from "./import.js";
 import { planner, uid } from "./planner.js";
 import { guide, bindGuide } from "./guide.js";
-import { duplicate, matches, timePicker, duration } from "./discovery.js";
+import { duplicate, matches, timePicker, timeShortcuts, bindTimePicker, duration } from "./discovery.js";
 import { prepare } from "./library.js";
 import { portion, yieldInfo, allowed } from "./portions.js";
 import { itemKey, storeLabel, validStore, shoppingExample, parseShopping, quickCatalog } from "./shopping.js";
@@ -143,17 +143,17 @@ function render() {
        : tab === 1
          ? shopping()
          : `<div class="find"><label class="search">${icon("search")}<input type="search" value="${esc(query)}" placeholder="${tab ? "Find a past item or recipe ingredient" : "Search recipes or ingredients"}" aria-label="Search"></label>${tab ? "" : timePicker(limit)}</div>
- ${tab ? "<p>Tap + to add past items or recipe ingredients to <b>" + esc(list().name) + "</b>.</p>" : '<div class="filters"></div><div class="count" role="status"></div>'}<section></section>`
+ ${tab ? "<p>Tap + to add past items or recipe ingredients to <b>" + esc(list().name) + "</b>.</p>" : timeShortcuts(limit)+'<div class="filters"></div><div class="count" role="status"></div>'}<section></section>`
  }`;
   if (tab === 3) return;
   if (tab === 4) return bindGuide();
   if (tab !== 1) {
     results();
     if (tab === 0)
-      $(".time-limit select").onchange = (e) => {
-        limit = Number(e.target.value);
+      bindTimePicker(main, value => {
+        limit = value;
         results();
-      };
+      });
     $("input[type=search]").oninput = (e) => {
       query = e.target.value;
       results();
